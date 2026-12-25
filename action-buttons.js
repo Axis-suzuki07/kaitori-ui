@@ -137,6 +137,7 @@
     a.rel = 'noopener noreferrer';
     a.setAttribute('aria-label', '楽天市場でブランドとモデル名を検索');
     a.href = rakutenUrl(container);
+    a.onclick = function (ev) { ev.stopPropagation(); };
     return a;
   }
 
@@ -168,6 +169,101 @@
       }
     };
     return b;
+  }
+
+
+  function makeYahoo(container) {
+    var item = itemFor(container);
+    var a = document.createElement('a');
+    a.innerHTML = 'ヤフ<br>オク';
+    a.setAttribute('aria-label', 'ヤフオク');
+    a.href = item && item.url ? item.url : '#';
+    a.target = '_top';
+    a.onclick = function (ev) { ev.stopPropagation(); };
+    return a;
+  }
+
+  function makeHan(container) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = TEXT.han;
+    b.onclick = function (ev) {
+      ev.stopPropagation();
+      var item = itemFor(container);
+      if (!item) return;
+      if (typeof window.openItem === 'function') {
+        window.openItem(item);
+        if (typeof window.memoJump === 'function') {
+          setTimeout(function () { window.memoJump(item); }, 350);
+        }
+      } else if (typeof window.memoJump === 'function') {
+        window.memoJump(item);
+      }
+    };
+    return b;
+  }
+
+  function makeDel(container) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = TEXT.del;
+    var armedAt = 0;
+    b.onclick = function (ev) {
+      ev.stopPropagation();
+      var item = itemFor(container);
+      if (!item) return;
+      var now = Date.now();
+      if (!armedAt || now - armedAt > 4000) {
+        armedAt = now;
+        b.textContent = '確定';
+        b.classList.add('kaitori-action-armed');
+        setTimeout(function () {
+          if (armedAt && Date.now() - armedAt >= 4000) {
+            armedAt = 0;
+            b.textContent = TEXT.del;
+            b.classList.remove('kaitori-action-armed');
+          }
+        }, 4100);
+        return;
+      }
+      armedAt = 0;
+      var payload = [{ row: Number(item.row), title: item.title || '', url: item.url || '' }];
+      var fn = /^見送り/.test(String(item.status || '')) ? 'deleteSkipJobs' : 'deleteJobs';
+      if (typeof window.sendDelete === 'function') window.sendDelete(fn, payload);
+      else if (window.google && google.script && google.script.run) google.script.run[fn](payload);
+    };
+    return b;
+  }
+
+  function ensureListCards() {
+    var cards = document.querySelectorAll('#list .item[data-r]');
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (card.closest && card.closest('#itm')) continue;
+      var row = card.querySelector(':scope > .kaitori-action-row');
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'kaitori-action-row kaitori-action-row-inline';
+        row.style.marginTop = '8px';
+        card.appendChild(row);
+      }
+      var controls = controlsIn(card);
+      if (!controls.ken) controls.ken = makeKen(card);
+      if (!controls.rakuten) controls.rakuten = makeRakuten(card);
+      if (!controls.yahoo) controls.yahoo = makeYahoo(card);
+      if (!controls.han) controls.han = makeHan(card);
+      if (!controls.del) controls.del = makeDel(card);
+      ORDER.forEach(function (kind) {
+        var el = controls[kind];
+        if (!el) return;
+        if (kind === 'yahoo') {
+          var item = itemFor(card);
+          if (item && item.url) el.href = item.url;
+        }
+        styleControl(el, kind, card);
+        row.appendChild(el);
+      });
+    }
   }
 
   function styleControl(el, kind, container) {
@@ -274,7 +370,9 @@
     if (scanning) return;
     scanning = true;
     try {
+      installStyle();
       candidateContainers().forEach(transform);
+      ensureListCards();
     } finally {
       scanning = false;
     }
