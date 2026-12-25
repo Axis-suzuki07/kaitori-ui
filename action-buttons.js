@@ -13,11 +13,11 @@
     '出品ページを開く': 'yahoo'
   };
   var COLORS = {
-    ken: '#2563eb',
-    rakuten: '#dc2626',
-    han: '#7c3aed',
-    yahoo: '#ea580c',
-    del: '#6b7280'
+    ken: '#66785a',
+    rakuten: '#b65c38',
+    han: '#7a5c6e',
+    yahoo: '#c08a2d',
+    del: '#7a746c'
   };
   var TEXT = {
     ken: '検',
@@ -26,7 +26,7 @@
     yahoo: 'ヤフオク',
     del: '消'
   };
-  var ORDER = ['ken', 'rakuten', 'han', 'yahoo', 'del'];
+  var ORDER = ['ken', 'rakuten', 'yahoo', 'han', 'del'];
   var scanning = false;
   var scanTimer = 0;
 
@@ -64,15 +64,16 @@
     var style = document.createElement('style');
     style.id = 'kaitori-action-buttons-style';
     style.textContent = [
-      '.kaitori-action-row{display:flex!important;align-items:stretch!important;gap:6px!important;width:100%!important;box-sizing:border-box!important;padding:8px 14px!important;background:#fff!important;border-bottom:1px solid #e2ddd5!important}',
-      '.kaitori-action-row.kaitori-action-row-inline{padding:8px 0!important;border-bottom:0!important}',
-      '.kaitori-action-btn{flex:1 1 0!important;min-width:0!important;width:auto!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0 2px!important;border:0!important;border-radius:10px!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#fff!important;font-size:15px!important;font-weight:700!important;line-height:1!important;text-align:center!important;text-decoration:none!important;white-space:nowrap!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent}',
+      '.kaitori-action-row{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;box-sizing:border-box!important;padding:0!important;background:transparent!important;border:0!important}',
+      '.kaitori-action-row.kaitori-action-row-inline{width:100%!important;padding:8px 0!important}',
+      '.kaitori-action-btn{flex:0 1 44px!important;min-width:36px!important;width:44px!important;height:44px!important;min-height:44px!important;aspect-ratio:1/1!important;margin:0!important;padding:0 2px!important;border:0!important;border-radius:50%!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#fff!important;font-size:16px!important;font-weight:700!important;line-height:1!important;text-align:center!important;text-decoration:none!important;white-space:nowrap!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent}',
       '.kaitori-action-btn[data-kaitori-action="ken"]{background:' + COLORS.ken + '!important}',
       '.kaitori-action-btn[data-kaitori-action="rakuten"]{background:' + COLORS.rakuten + '!important}',
       '.kaitori-action-btn[data-kaitori-action="han"]{background:' + COLORS.han + '!important}',
       '.kaitori-action-btn[data-kaitori-action="yahoo"]{background:' + COLORS.yahoo + '!important}',
-      '.kaitori-action-btn[data-kaitori-action="del"]{background:' + COLORS.del + '!important;margin-left:14px!important}',
+      '.kaitori-action-btn[data-kaitori-action="del"]{background:' + COLORS.del + '!important;margin-left:12px!important}',
       '.kaitori-action-btn[data-kaitori-action="del"].kaitori-action-armed{background:#b42318!important}',
+      '.kaitori-action-btn[data-kaitori-action="yahoo"]{font-size:11px!important;line-height:1.05!important;white-space:normal!important}',
       '.kaitori-action-btn.kaitori-action-seen{box-shadow:inset 0 0 0 3px rgba(255,255,255,.75)!important}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(style);
@@ -181,6 +182,9 @@
       var armed = norm(el.textContent) === '確定';
       el.classList.toggle('kaitori-action-armed', armed);
       if (!armed) el.textContent = TEXT.del;
+    } else if (kind === 'yahoo') {
+      el.innerHTML = 'ヤフ<br>オク';
+      el.setAttribute('aria-label', 'ヤフオク');
     } else {
       el.textContent = TEXT[kind];
     }
@@ -212,18 +216,12 @@
       row = document.createElement('div');
       row.className = 'kaitori-action-row';
       var back = findBack(container);
-      if (back && back.parentElement && back.parentElement !== container &&
-          container.contains(back.parentElement)) {
-        back.parentElement.style.justifyContent = 'flex-start';
-        back.parentElement.insertAdjacentElement('afterend', row);
-      } else if (back) {
-        if (back.parentElement) {
-          back.parentElement.style.display = 'flex';
-          back.parentElement.style.flexWrap = 'wrap';
-          back.parentElement.style.justifyContent = 'flex-start';
-        }
+      if (back && back.parentElement) {
+        back.parentElement.style.display = 'flex';
+        back.parentElement.style.alignItems = 'center';
+        back.parentElement.style.justifyContent = 'space-between';
+        back.parentElement.style.gap = '8px';
         back.insertAdjacentElement('afterend', row);
-        row.style.flex = '1 0 100%';
       } else {
         var first = controls.ken || controls.han || controls.yahoo || controls.del;
         first.insertAdjacentElement('beforebegin', row);
