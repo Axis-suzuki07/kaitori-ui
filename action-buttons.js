@@ -131,15 +131,6 @@
   }
 
 
-  // 画像検索の最後に足す品目の語（時計や財布に「バッグ」を足さない）
-  function imageKind(text) {
-    if (/腕時計|G-?SHOCK|Gショック|カシオ|CASIO|セイコー|SEIKO|シチズン|CITIZEN/i.test(text)) return '腕時計';
-    var t = text.replace(/(財布|ポーチ|コインケース|カードケース|キーケース)\s*(付き?|つき|あり|セット)/g, '');
-    var small = t.match(/キーケース|カードケース|名刺入れ|コインケース|財布|ウォレット|ポーチ/);
-    if (small && !/バッグ|バック|トート|ボストン|リュック/.test(t)) return small[0] === 'ウォレット' ? '財布' : small[0];
-    return 'バッグ';
-  }
-
   function openRakutenPanel(container, url) {
     var host = document.getElementById('itm') || (container.closest && container.closest('#itm'));
     if (!host) { window.open(url, '_blank', 'noopener'); return; }
@@ -168,10 +159,7 @@
     var frame = document.createElement('iframe');
     var stop = /^(ショルダーバッグ|トートバッグ|ハンドバッグ|バッグ|レザー|PVC|ゴールド金具|シルバー金具|ブラウン|ブラック|ベージュ|ヴィンテージ|中古|美品|極美品)$/;
     var words = searchQuery(container).split(/\s+/).filter(function (w) { return w && !stop.test(w); });
-    var base = words.slice(0, 4).join(' ');
-    var item = itemFor(container);
-    var kind = imageKind(base + ' ' + ((item && item.title) || ''));
-    var imageQuery = base.indexOf(kind) < 0 ? base + ' ' + kind : base;
+    var imageQuery = words.slice(0, 4).join(' ') + ' バッグ';
     frame.src = 'https://www.bing.com/images/search?setlang=ja&cc=JP&setmkt=ja-JP&q=' + encodeURIComponent(imageQuery);
     frame.title = '楽天市場検索';
     frame.style.cssText = 'flex:1 1 auto;min-height:0;width:100%;border:0;background:#fff';
@@ -424,7 +412,16 @@
     return containers;
   }
 
+  function ensureAiRed() {
+    if (document.getElementById('kaitori-ai-red')) return;
+    var st = document.createElement('style');
+    st.id = 'kaitori-ai-red';
+    st.textContent = '.aiw{color:#dc2626 !important}';
+    document.head.appendChild(st);
+  }
+
   function scan() {
+    ensureAiRed();
     if (scanning) return;
     scanning = true;
     try {
