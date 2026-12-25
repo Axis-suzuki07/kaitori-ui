@@ -235,36 +235,6 @@
     return b;
   }
 
-  function ensureListCards() {
-    var cards = document.querySelectorAll('#list .item[data-r]');
-    for (var i = 0; i < cards.length; i++) {
-      var card = cards[i];
-      if (card.closest && card.closest('#itm')) continue;
-      var row = card.querySelector(':scope > .kaitori-action-row');
-      if (!row) {
-        row = document.createElement('div');
-        row.className = 'kaitori-action-row kaitori-action-row-inline';
-        row.style.marginTop = '8px';
-        card.appendChild(row);
-      }
-      var controls = controlsIn(card);
-      if (!controls.ken) controls.ken = makeKen(card);
-      if (!controls.rakuten) controls.rakuten = makeRakuten(card);
-      if (!controls.yahoo) controls.yahoo = makeYahoo(card);
-      if (!controls.han) controls.han = makeHan(card);
-      if (!controls.del) controls.del = makeDel(card);
-      ORDER.forEach(function (kind) {
-        var el = controls[kind];
-        if (!el) return;
-        if (kind === 'yahoo') {
-          var item = itemFor(card);
-          if (item && item.url) el.href = item.url;
-        }
-        styleControl(el, kind, card);
-        row.appendChild(el);
-      });
-    }
-  }
 
   function styleControl(el, kind, container) {
     el.classList.add('kaitori-action-btn');
@@ -304,7 +274,9 @@
     if (!container || !container.isConnected) return false;
     if (container.classList && container.classList.contains('kaitori-action-row')) return false;
     var controls = controlsIn(container);
-    if (!controls.han || !controls.del || !controls.yahoo) return false;
+    var isProduct = container.id === 'itm';
+    if (!isProduct && (!controls.han || !controls.del || !controls.yahoo)) return false;
+    if (isProduct && !findBack(container)) return false;
 
     installStyle();
     var row = container.querySelector(':scope > .kaitori-action-row, :scope > * > .kaitori-action-row');
@@ -325,8 +297,11 @@
       }
     }
 
-    if (!controls.rakuten) controls.rakuten = makeRakuten(container);
     if (!controls.ken) controls.ken = makeKen(container);
+    if (!controls.rakuten) controls.rakuten = makeRakuten(container);
+    if (!controls.yahoo) controls.yahoo = makeYahoo(container);
+    if (!controls.han) controls.han = makeHan(container);
+    if (!controls.del) controls.del = makeDel(container);
 
     ORDER.forEach(function (kind) {
       var el = controls[kind];
@@ -372,7 +347,6 @@
     try {
       installStyle();
       candidateContainers().forEach(transform);
-      ensureListCards();
     } finally {
       scanning = false;
     }
