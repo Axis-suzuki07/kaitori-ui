@@ -227,6 +227,10 @@
         return;
       }
       armedAt = 0;
+      var waiting = false;
+      try { waiting = typeof window.isWaitJ === 'function' && window.isWaitJ(item); } catch (e) {}
+      if (waiting && typeof window.backToWait === 'function') window.backToWait();
+      else if (typeof window.closeItem === 'function') window.closeItem();
       var payload = [{ row: Number(item.row), title: item.title || '', url: item.url || '' }];
       var fn = /^見送り/.test(String(item.status || '')) ? 'deleteSkipJobs' : 'deleteJobs';
       if (typeof window.sendDelete === 'function') window.sendDelete(fn, payload);
