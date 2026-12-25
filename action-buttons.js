@@ -157,7 +157,7 @@
     actions.appendChild(open); actions.appendChild(close);
     bar.appendChild(label); bar.appendChild(actions);
     var frame = document.createElement('iframe');
-    frame.src = 'https://www.bing.com/search?setlang=ja&q=' + encodeURIComponent('site:item.rakuten.co.jp ' + searchQuery(container));
+    frame.src = 'https://www.bing.com/images/search?setlang=ja&q=' + encodeURIComponent('site:item.rakuten.co.jp ' + searchQuery(container));
     frame.title = '楽天市場検索';
     frame.style.cssText = 'flex:1 1 auto;min-height:0;width:100%;border:0;background:#fff';
     panel.appendChild(bar); panel.appendChild(frame);
