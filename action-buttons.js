@@ -1,0 +1,308 @@
+(function () {
+  'use strict';
+  if (window.__kaitoriActionButtons) return;
+  window.__kaitoriActionButtons = true;
+
+  var LABELS = {
+    '検': 'ken',
+    '判': 'han',
+    '消': 'del',
+    '確定': 'del',
+    'ヤフオク': 'yahoo',
+    'ヤフオクで開く': 'yahoo',
+    '出品ページを開く': 'yahoo'
+  };
+  var COLORS = {
+    ken: '#2563eb',
+    rakuten: '#dc2626',
+    han: '#7c3aed',
+    yahoo: '#ea580c',
+    del: '#6b7280'
+  };
+  var TEXT = {
+    ken: '検',
+    rakuten: '楽',
+    han: '判',
+    yahoo: 'ヤフオク',
+    del: '消'
+  };
+  var ORDER = ['ken', 'rakuten', 'han', 'yahoo', 'del'];
+  var scanning = false;
+  var scanTimer = 0;
+
+  function norm(s) {
+    return String(s || '').replace(/\s+/g, '').trim();
+  }
+
+  function kindOf(el) {
+    if (!el || el.nodeType !== 1) return '';
+    var marked = el.getAttribute && el.getAttribute('data-kaitori-action');
+    if (marked) return marked;
+    return LABELS[norm(el.textContent)] || '';
+  }
+
+  function isControl(el) {
+    if (!kindOf(el)) return false;
+    // A container whose text happens to be one label is not itself the button.
+    return !el.querySelector('button,a,[role="button"]');
+  }
+
+  function controlsIn(root) {
+    var out = {};
+    var els = root.querySelectorAll('button,a,[role="button"],span,div');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!isControl(el)) continue;
+      var kind = kindOf(el);
+      if (!out[kind]) out[kind] = el;
+    }
+    return out;
+  }
+
+  function installStyle() {
+    if (document.getElementById('kaitori-action-buttons-style')) return;
+    var style = document.createElement('style');
+    style.id = 'kaitori-action-buttons-style';
+    style.textContent = [
+      '.kaitori-action-row{display:flex!important;align-items:stretch!important;gap:6px!important;width:100%!important;box-sizing:border-box!important;padding:8px 14px!important;background:#fff!important;border-bottom:1px solid #e2ddd5!important}',
+      '.kaitori-action-row.kaitori-action-row-inline{padding:8px 0!important;border-bottom:0!important}',
+      '.kaitori-action-btn{flex:1 1 0!important;min-width:0!important;width:auto!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0 2px!important;border:0!important;border-radius:10px!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#fff!important;font-size:15px!important;font-weight:700!important;line-height:1!important;text-align:center!important;text-decoration:none!important;white-space:nowrap!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent}',
+      '.kaitori-action-btn[data-kaitori-action="ken"]{background:' + COLORS.ken + '!important}',
+      '.kaitori-action-btn[data-kaitori-action="rakuten"]{background:' + COLORS.rakuten + '!important}',
+      '.kaitori-action-btn[data-kaitori-action="han"]{background:' + COLORS.han + '!important}',
+      '.kaitori-action-btn[data-kaitori-action="yahoo"]{background:' + COLORS.yahoo + '!important}',
+      '.kaitori-action-btn[data-kaitori-action="del"]{background:' + COLORS.del + '!important;margin-left:14px!important}',
+      '.kaitori-action-btn[data-kaitori-action="del"].kaitori-action-armed{background:#b42318!important}',
+      '.kaitori-action-btn.kaitori-action-seen{box-shadow:inset 0 0 0 3px rgba(255,255,255,.75)!important}'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function cleanPart(s) {
+    s = String(s || '').replace(/\s+/g, ' ').trim();
+    if (!s || s === '不明' || s === '対象外' || s === 'モデル不明') return '';
+    return s;
+  }
+
+  function itemFor(container) {
+    if (container.id === 'itm' && window.itemJ) return window.itemJ;
+    var rowEl = container.closest && container.closest('[data-r]');
+    var row = rowEl && rowEl.getAttribute('data-r');
+    if (row && Array.isArray(window.lastA)) {
+      for (var i = 0; i < window.lastA.length; i++) {
+        if (String(window.lastA[i].row) === String(row)) return window.lastA[i];
+      }
+    }
+    if (window.itemJ && container.closest && container.closest('#itm')) return window.itemJ;
+    return null;
+  }
+
+  function searchQuery(container) {
+    var item = itemFor(container);
+    var brand = '';
+    var model = '';
+    var title = '';
+    if (item) {
+      brand = cleanPart(item.brand);
+      model = cleanPart(item.model || item.guess);
+      title = cleanPart(item.title);
+    }
+    var holder = container.closest && container.closest('[data-brand],[data-model],[data-title]');
+    if (holder) {
+      brand = brand || cleanPart(holder.getAttribute('data-brand'));
+      model = model || cleanPart(holder.getAttribute('data-model'));
+      title = title || cleanPart(holder.getAttribute('data-title'));
+    }
+    var parts = [];
+    if (brand) parts.push(brand);
+    if (model && parts.indexOf(model) < 0) parts.push(model);
+    if (!parts.length && title) parts.push(title.slice(0, 80));
+    if (!parts.length) {
+      var heading = container.querySelector('h1,h2,h3,b,strong');
+      if (heading) parts.push(cleanPart(heading.textContent).slice(0, 80));
+    }
+    return parts.join(' ').trim();
+  }
+
+  function rakutenUrl(container) {
+    var q = searchQuery(container);
+    return 'https://search.rakuten.co.jp/search/mall/' + encodeURIComponent(q) + '/';
+  }
+
+  function makeRakuten(container) {
+    var a = document.createElement('a');
+    a.textContent = TEXT.rakuten;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.setAttribute('aria-label', '楽天市場でブランドとモデル名を検索');
+    a.href = rakutenUrl(container);
+    return a;
+  }
+
+  function makeKen(container) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = TEXT.ken;
+    b.setAttribute('aria-label', '確認済みにする');
+    b.onclick = function (ev) {
+      ev.stopPropagation();
+      var item = itemFor(container);
+      if (!item || !window.google || !google.script || !google.script.run) return;
+      var on = !item.seen;
+      item.seen = on;
+      b.classList.toggle('kaitori-action-seen', on);
+      try {
+        google.script.run
+          .withSuccessHandler(function () {
+            if (typeof window.refresh === 'function') window.refresh();
+          })
+          .withFailureHandler(function () {
+            item.seen = !on;
+            b.classList.toggle('kaitori-action-seen', !on);
+          })
+          .setSeen([{ row: Number(item.row), title: item.title || '', url: item.url || '' }], on);
+      } catch (e) {
+        item.seen = !on;
+        b.classList.toggle('kaitori-action-seen', !on);
+      }
+    };
+    return b;
+  }
+
+  function styleControl(el, kind, container) {
+    el.classList.add('kaitori-action-btn');
+    el.setAttribute('data-kaitori-action', kind);
+    if (kind === 'rakuten') {
+      el.href = rakutenUrl(container);
+      el.target = '_blank';
+      el.rel = 'noopener noreferrer';
+    }
+    if (kind === 'del') {
+      var armed = norm(el.textContent) === '確定';
+      el.classList.toggle('kaitori-action-armed', armed);
+      if (!armed) el.textContent = TEXT.del;
+    } else {
+      el.textContent = TEXT[kind];
+    }
+    if (kind === 'ken') {
+      var item = itemFor(container);
+      el.classList.toggle('kaitori-action-seen', !!(item && item.seen));
+    }
+  }
+
+  function findBack(container) {
+    var els = container.querySelectorAll('button,a,[role="button"],span,div');
+    for (var i = 0; i < els.length; i++) {
+      var t = norm(els[i].textContent);
+      if ((t === '一覧へ' || t === '‹一覧へ' || t === '<一覧へ') &&
+          !els[i].querySelector('button,a,[role="button"]')) return els[i];
+    }
+    return null;
+  }
+
+  function transform(container) {
+    if (!container || !container.isConnected) return false;
+    if (container.classList && container.classList.contains('kaitori-action-row')) return false;
+    var controls = controlsIn(container);
+    if (!controls.han || !controls.del || !controls.yahoo) return false;
+
+    installStyle();
+    var row = container.querySelector(':scope > .kaitori-action-row, :scope > * > .kaitori-action-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'kaitori-action-row';
+      var back = findBack(container);
+      if (back && back.parentElement && back.parentElement !== container &&
+          container.contains(back.parentElement)) {
+        back.parentElement.style.justifyContent = 'flex-start';
+        back.parentElement.insertAdjacentElement('afterend', row);
+      } else if (back) {
+        if (back.parentElement) {
+          back.parentElement.style.display = 'flex';
+          back.parentElement.style.flexWrap = 'wrap';
+          back.parentElement.style.justifyContent = 'flex-start';
+        }
+        back.insertAdjacentElement('afterend', row);
+        row.style.flex = '1 0 100%';
+      } else {
+        var first = controls.ken || controls.han || controls.yahoo || controls.del;
+        first.insertAdjacentElement('beforebegin', row);
+        row.classList.add('kaitori-action-row-inline');
+      }
+    }
+
+    if (!controls.rakuten) controls.rakuten = makeRakuten(container);
+    if (!controls.ken) controls.ken = makeKen(container);
+
+    ORDER.forEach(function (kind) {
+      var el = controls[kind];
+      if (!el) return;
+      styleControl(el, kind, container);
+      row.appendChild(el);
+    });
+    container.setAttribute('data-kaitori-actions', '1');
+    return true;
+  }
+
+  function candidateContainers() {
+    var containers = [];
+    var seen = [];
+    function add(el) {
+      if (el && seen.indexOf(el) < 0) {
+        seen.push(el);
+        containers.push(el);
+      }
+    }
+
+    add(document.getElementById('itm'));
+
+    var els = document.querySelectorAll('button,a,[role="button"],span,div');
+    for (var i = 0; i < els.length; i++) {
+      if (!isControl(els[i]) || kindOf(els[i]) !== 'del') continue;
+      var el = els[i].parentElement;
+      for (var depth = 0; el && depth < 7; depth++, el = el.parentElement) {
+        if (el.classList && el.classList.contains('kaitori-action-row')) continue;
+        var controls = controlsIn(el);
+        if (controls.han && controls.del && controls.yahoo) {
+          add(el);
+          break;
+        }
+      }
+    }
+    return containers;
+  }
+
+  function scan() {
+    if (scanning) return;
+    scanning = true;
+    try {
+      candidateContainers().forEach(transform);
+    } finally {
+      scanning = false;
+    }
+  }
+
+  function scheduleScan() {
+    clearTimeout(scanTimer);
+    scanTimer = setTimeout(scan, 40);
+  }
+
+  function start() {
+    installStyle();
+    scan();
+    if (window.MutationObserver && document.documentElement) {
+      new MutationObserver(scheduleScan).observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+    setInterval(scan, 1000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
