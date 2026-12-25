@@ -147,7 +147,7 @@
     var actions = document.createElement('span');
     actions.style.cssText = 'flex:none;display:flex;gap:8px';
     var open = document.createElement('a');
-    open.textContent = '別画面で開く';
+    open.textContent = '別画面';
     open.href = url; open.target = '_blank'; open.rel = 'noopener noreferrer';
     open.style.cssText = 'padding:7px 10px;border-radius:999px;background:#fee2e2;color:#991b1b;text-decoration:none;font-size:13px';
     var close = document.createElement('button');
@@ -163,7 +163,7 @@
     host.appendChild(panel);
     var query = searchQuery(container);
     var showFallback = function () {
-      body.innerHTML = '<div style="padding:18px;text-align:center;line-height:1.7;color:#6b6259">楽天市場は画面の中への直接表示を止めているため、このままでは映りません。<br>右上の「別画面で開く」を押してください。</div>';
+      body.innerHTML = '<div style="padding:18px;text-align:center;line-height:1.7;color:#6b6259">楽天市場は画面の中への直接表示を止めているため、このままでは映りません。<br>右上の「別画面」を押してください。</div>';
     };
     var tryMojeek = function () {
       var q = 'site:item.rakuten.co.jp ' + query;
