@@ -160,7 +160,7 @@
     var stop = /^(ショルダーバッグ|トートバッグ|ハンドバッグ|バッグ|レザー|PVC|ゴールド金具|シルバー金具|ブラウン|ブラック|ベージュ|ヴィンテージ|中古|美品|極美品)$/;
     var words = searchQuery(container).split(/\s+/).filter(function (w) { return w && !stop.test(w); });
     var imageQuery = '楽天市場 ' + words.slice(0, 4).join(' ');
-    frame.src = 'https://www.bing.com/images/search?setlang=ja&q=' + encodeURIComponent(imageQuery);
+    frame.src = 'https://www.bing.com/images/search?setlang=ja&cc=JP&setmkt=ja-JP&q=' + encodeURIComponent(imageQuery);
     frame.title = '楽天市場検索';
     frame.style.cssText = 'flex:1 1 auto;min-height:0;width:100%;border:0;background:#fff';
     panel.appendChild(bar); panel.appendChild(frame);
