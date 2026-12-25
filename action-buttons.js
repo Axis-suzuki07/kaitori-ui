@@ -165,7 +165,40 @@
     var showFallback = function () {
       body.innerHTML = '<div style="padding:18px;text-align:center;line-height:1.7;color:#6b6259">楽天市場は画面の中への直接表示を止めているため、このままでは映りません。<br>右上の「別画面で開く」を押してください。</div>';
     };
-    if (!window.google || !google.script || !google.script.run) { showFallback(); return; }
+    var tryMojeek = function () {
+      var q = 'site:item.rakuten.co.jp ' + query;
+      fetch('https://www.mojeek.com/search?q=' + encodeURIComponent(q), { credentials: 'omit' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var links = doc.querySelectorAll('a[href*="item.rakuten.co.jp"]');
+          var items = [], seen = {};
+          links.forEach(function (a) {
+            var href = a.href.split('?')[0];
+            var title = (a.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!title || title.length < 4 || seen[href]) return;
+            seen[href] = 1;
+            var box = a.closest('li,div') || a.parentElement;
+            var text = box ? box.textContent : '';
+            var pm = text.match(/([0-9][0-9,]{2,})\s*円/);
+            items.push({ title: title, price: pm ? Number(pm[1].replace(/,/g, '')) : 0, url: href, image: '', shop: '' });
+          });
+          if (!items.length) { showFallback(); return; }
+          body.innerHTML = '';
+          var list = document.createElement('div');
+          items.slice(0, 30).forEach(function (it) {
+            var card = document.createElement('a');
+            card.href = it.url; card.target = '_blank'; card.rel = 'noopener noreferrer';
+            card.style.cssText = 'display:block;background:#fff;border:1px solid #f0d9d9;border-radius:12px;padding:10px;margin-bottom:8px;color:#111827;text-decoration:none';
+            card.innerHTML = '<div style="font-size:13px;line-height:1.45"></div>' + (it.price ? '<div style="font-size:16px;font-weight:800;color:#bf0000;margin-top:4px">' + it.price.toLocaleString() + '円</div>' : '');
+            card.firstChild.textContent = it.title;
+            list.appendChild(card);
+          });
+          body.appendChild(list);
+        })
+        .catch(showFallback);
+    };
+    if (!window.google || !google.script || !google.script.run) { tryMojeek(); return; }
     try {
       google.script.run
         .withSuccessHandler(function (items) {
@@ -202,9 +235,9 @@
           });
           body.appendChild(grid);
         })
-        .withFailureHandler(showFallback)
+        .withFailureHandler(tryMojeek)
         .rakutenSearch(query);
-    } catch (e) { showFallback(); }
+    } catch (e) { tryMojeek(); }
   }
 
   function makeRakuten(container) {
