@@ -427,6 +427,36 @@
     return true;
   }
 
+
+  function addKenSeparate() {
+    var host = document.getElementById('itm');
+    if (!host) return;
+    var url = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(searchQuery(host));
+    var panels = [];
+    host.querySelectorAll('iframe').forEach(function (f) {
+      if (/google\.[^/]+\/search|images\.google/.test(f.src || '')) {
+        var panel = f.parentElement;
+        while (panel && panel.parentElement !== host) panel = panel.parentElement;
+        if (panel) panels.push(panel);
+      }
+    });
+    Array.from(host.children).forEach(function (el) {
+      if (el.id === 'itmb' || el.classList.contains('kaitori-rakuten-panel')) return;
+      if (/Google画像検索|画像検索/.test(el.textContent || '') && el.querySelector('iframe,img')) panels.push(el);
+    });
+    panels.forEach(function (panel) {
+      if (panel.querySelector(':scope > .kaitori-ken-separate')) return;
+      if (getComputedStyle(panel).position === 'static') panel.style.position = 'relative';
+      var a = document.createElement('a');
+      a.className = 'kaitori-ken-separate';
+      a.textContent = '別画面';
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.style.cssText = 'position:absolute;top:8px;right:76px;z-index:5;padding:7px 10px;border-radius:999px;background:#dcfce7;color:#166534;text-decoration:none;font-size:13px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.18)';
+      a.onclick = function (ev) { ev.stopPropagation(); };
+      panel.appendChild(a);
+    });
+  }
+
   function candidateContainers() {
     var containers = [];
     var seen = [];
@@ -461,6 +491,7 @@
     try {
       installStyle();
       candidateContainers().forEach(transform);
+      addKenSeparate();
     } finally {
       scanning = false;
     }
