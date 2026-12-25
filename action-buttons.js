@@ -130,6 +130,40 @@
     return 'https://search.rakuten.co.jp/search/mall/' + encodeURIComponent(q) + '/';
   }
 
+
+  function openRakutenPanel(container, url) {
+    var host = document.getElementById('itm') || (container.closest && container.closest('#itm'));
+    if (!host) { window.open(url, '_blank', 'noopener'); return; }
+    var old = host.querySelector(':scope > .kaitori-rakuten-panel');
+    if (old) old.remove();
+    var panel = document.createElement('div');
+    panel.className = 'kaitori-rakuten-panel';
+    panel.style.cssText = 'flex:0 0 52%;min-height:0;display:flex;flex-direction:column;background:#fff;border-top:4px solid #dc2626;box-shadow:0 -4px 16px rgba(0,0,0,.18)';
+    var bar = document.createElement('div');
+    bar.style.cssText = 'flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid #e5e7eb;font-size:14px;font-weight:700';
+    var label = document.createElement('span');
+    label.textContent = '楽天市場：' + searchQuery(container);
+    label.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    var actions = document.createElement('span');
+    actions.style.cssText = 'flex:none;display:flex;gap:8px';
+    var open = document.createElement('a');
+    open.textContent = '別画面で開く';
+    open.href = url; open.target = '_blank'; open.rel = 'noopener noreferrer';
+    open.style.cssText = 'padding:7px 10px;border-radius:999px;background:#fee2e2;color:#991b1b;text-decoration:none;font-size:13px';
+    var close = document.createElement('button');
+    close.type = 'button'; close.textContent = '閉じる';
+    close.style.cssText = 'padding:7px 10px;border:0;border-radius:999px;background:#e5e7eb;color:#111827;font-size:13px;font-weight:700';
+    close.onclick = function () { panel.remove(); };
+    actions.appendChild(open); actions.appendChild(close);
+    bar.appendChild(label); bar.appendChild(actions);
+    var frame = document.createElement('iframe');
+    frame.src = url;
+    frame.title = '楽天市場検索';
+    frame.style.cssText = 'flex:1 1 auto;min-height:0;width:100%;border:0;background:#fff';
+    panel.appendChild(bar); panel.appendChild(frame);
+    host.appendChild(panel);
+  }
+
   function makeRakuten(container) {
     var a = document.createElement('a');
     a.textContent = TEXT.rakuten;
@@ -137,7 +171,7 @@
     a.rel = 'noopener noreferrer';
     a.setAttribute('aria-label', '楽天市場でブランドとモデル名を検索');
     a.href = rakutenUrl(container);
-    a.onclick = function (ev) { ev.stopPropagation(); };
+    a.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); openRakutenPanel(container, rakutenUrl(container)); };
     return a;
   }
 
@@ -179,7 +213,7 @@
     a.setAttribute('aria-label', 'ヤフオク');
     a.href = item && item.url ? item.url : '#';
     a.target = '_top';
-    a.onclick = function (ev) { ev.stopPropagation(); };
+    a.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); openRakutenPanel(container, rakutenUrl(container)); };
     return a;
   }
 
