@@ -156,88 +156,12 @@
     close.onclick = function () { panel.remove(); };
     actions.appendChild(open); actions.appendChild(close);
     bar.appendChild(label); bar.appendChild(actions);
-    var body = document.createElement('div');
-    body.style.cssText = 'flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px;background:#fff8f8';
-    body.innerHTML = '<div style="padding:18px;text-align:center;color:#6b6259">楽天市場を読み込み中…</div>';
-    panel.appendChild(bar); panel.appendChild(body);
+    var frame = document.createElement('iframe');
+    frame.src = 'https://www.bing.com/search?setlang=ja&q=' + encodeURIComponent('site:item.rakuten.co.jp ' + searchQuery(container));
+    frame.title = '楽天市場検索';
+    frame.style.cssText = 'flex:1 1 auto;min-height:0;width:100%;border:0;background:#fff';
+    panel.appendChild(bar); panel.appendChild(frame);
     host.appendChild(panel);
-    var query = searchQuery(container);
-    var showFallback = function () {
-      body.innerHTML = '<div style="padding:18px;text-align:center;line-height:1.7;color:#6b6259">楽天市場は画面の中への直接表示を止めているため、このままでは映りません。<br>右上の「別画面」を押してください。</div>';
-    };
-    var tryMojeek = function () {
-      var q = 'site:item.rakuten.co.jp ' + query;
-      fetch('https://www.mojeek.com/search?q=' + encodeURIComponent(q), { credentials: 'omit' })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(function (html) {
-          var doc = new DOMParser().parseFromString(html, 'text/html');
-          var links = doc.querySelectorAll('a[href*="item.rakuten.co.jp"]');
-          var items = [], seen = {};
-          links.forEach(function (a) {
-            var href = a.href.split('?')[0];
-            var title = (a.textContent || '').replace(/\s+/g, ' ').trim();
-            if (!title || title.length < 4 || seen[href]) return;
-            seen[href] = 1;
-            var box = a.closest('li,div') || a.parentElement;
-            var text = box ? box.textContent : '';
-            var pm = text.match(/([0-9][0-9,]{2,})\s*円/);
-            items.push({ title: title, price: pm ? Number(pm[1].replace(/,/g, '')) : 0, url: href, image: '', shop: '' });
-          });
-          if (!items.length) { showFallback(); return; }
-          body.innerHTML = '';
-          var list = document.createElement('div');
-          items.slice(0, 30).forEach(function (it) {
-            var card = document.createElement('a');
-            card.href = it.url; card.target = '_blank'; card.rel = 'noopener noreferrer';
-            card.style.cssText = 'display:block;background:#fff;border:1px solid #f0d9d9;border-radius:12px;padding:10px;margin-bottom:8px;color:#111827;text-decoration:none';
-            card.innerHTML = '<div style="font-size:13px;line-height:1.45"></div>' + (it.price ? '<div style="font-size:16px;font-weight:800;color:#bf0000;margin-top:4px">' + it.price.toLocaleString() + '円</div>' : '');
-            card.firstChild.textContent = it.title;
-            list.appendChild(card);
-          });
-          body.appendChild(list);
-        })
-        .catch(showFallback);
-    };
-    if (!window.google || !google.script || !google.script.run) { tryMojeek(); return; }
-    try {
-      google.script.run
-        .withSuccessHandler(function (items) {
-          if (!panel.isConnected) return;
-          if (!items || !items.length) { showFallback(); return; }
-          body.innerHTML = '';
-          var grid = document.createElement('div');
-          grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px';
-          items.forEach(function (it) {
-            var card = document.createElement('a');
-            card.href = it.url; card.target = '_blank'; card.rel = 'noopener noreferrer';
-            card.style.cssText = 'display:block;background:#fff;border:1px solid #f0d9d9;border-radius:12px;padding:8px;color:#111827;text-decoration:none';
-            if (it.image) {
-              var img = document.createElement('img');
-              img.src = it.image; img.alt = ''; img.loading = 'lazy';
-              img.style.cssText = 'display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#fff;border-radius:8px';
-              card.appendChild(img);
-            }
-            var t = document.createElement('div');
-            t.textContent = it.title || '';
-            t.style.cssText = 'font-size:12px;line-height:1.4;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden';
-            card.appendChild(t);
-            var pr = document.createElement('div');
-            pr.textContent = it.price ? Number(it.price).toLocaleString() + '円' : '';
-            pr.style.cssText = 'font-size:16px;font-weight:800;color:#bf0000;margin-top:4px';
-            card.appendChild(pr);
-            if (it.shop) {
-              var sh = document.createElement('div');
-              sh.textContent = it.shop;
-              sh.style.cssText = 'font-size:11px;color:#6b6259;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-              card.appendChild(sh);
-            }
-            grid.appendChild(card);
-          });
-          body.appendChild(grid);
-        })
-        .withFailureHandler(tryMojeek)
-        .rakutenSearch(query);
-    } catch (e) { tryMojeek(); }
   }
 
   function makeRakuten(container) {
