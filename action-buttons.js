@@ -688,6 +688,24 @@
     a.remove();
   }, true);
 
+  // 「一覧へ」で商品画面が閉じないときの予備。閉じ直し、だめなら一覧を読み込み直す
+  document.addEventListener('click', function (ev) {
+    var host = document.getElementById('itm');
+    var back = host && findBack(host);
+    if (!back || !back.contains(ev.target)) return;
+    var open = function () { return host.isConnected && host.offsetParent !== null || host.getClientRects().length > 0; };
+    setTimeout(function () {
+      if (!open()) return;
+      try { if (typeof window.closeItem === 'function') window.closeItem(); } catch (e) {}
+      setTimeout(function () {
+        if (!open()) return;
+        var w = window.parent;
+        w.history.replaceState(null, '', w.location.pathname);
+        w.location.reload();
+      }, 300);
+    }, 600);
+  }, true);
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);
   } else {
