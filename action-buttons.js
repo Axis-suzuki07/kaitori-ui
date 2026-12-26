@@ -444,7 +444,7 @@
     if (document.getElementById('kaitori-ai-red')) return;
     var st = document.createElement('style');
     st.id = 'kaitori-ai-red';
-    st.textContent = '.aiw{color:#dc2626 !important}';
+    st.textContent = '.aiw{color:#dc2626 !important}.kaitori-grade-row .condbtn{border-radius:12px !important}';
     document.head.appendChild(st);
   }
 
