@@ -383,6 +383,11 @@
       styleControl(el, kind, container);
       row.appendChild(el);
     });
+    if (isProduct && controls.buy) {
+      row.querySelectorAll('.kaitori-action-btn').forEach(function (b) {
+        b.style.width = '40px'; b.style.height = '40px'; b.style.minWidth = '40px'; b.style.minHeight = '40px'; b.style.flexBasis = '40px';
+      });
+    }
     if (isProduct) {
       productRow = row;
       productControls = controls;
