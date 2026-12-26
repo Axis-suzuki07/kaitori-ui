@@ -355,6 +355,41 @@
   }
 
 
+
+  function moveGradeButtons() {
+    var host = document.getElementById('itm');
+    if (!host) return;
+    var grades = [];
+    host.querySelectorAll('button,a,[role="button"]').forEach(function (el) {
+      var t = norm(el.textContent);
+      if (t === '美' || t === '良' || t === '並') grades.push(el);
+    });
+    if (grades.length !== 3) return;
+    var back = findBack(host);
+    if (!back || !back.parentElement) return;
+    var header = back.parentElement;
+    var row = host.querySelector(':scope > .kaitori-grade-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'kaitori-grade-row';
+    }
+    var top = 0;
+    var el = header;
+    while (el && el !== host) {
+      var pos = getComputedStyle(el).position;
+      if (pos === 'sticky' || pos === 'fixed') { top = el.getBoundingClientRect().height; break; }
+      el = el.parentElement;
+    }
+    row.style.cssText = 'position:sticky;top:' + top + 'px;z-index:40;display:flex;justify-content:flex-end;gap:8px;padding:8px 4px;background:rgba(255,255,255,.96)';
+    if (row.parentElement !== host || row.previousElementSibling !== header) {
+      header.insertAdjacentElement('afterend', row);
+    }
+    ['美', '良', '並'].forEach(function (label) {
+      var btn = grades.filter(function (g) { return norm(g.textContent) === label; })[0];
+      if (btn && btn.parentElement !== row) row.appendChild(btn);
+    });
+  }
+
   function addKenSeparate() {
     var host = document.getElementById('itm');
     if (!host) return;
@@ -427,6 +462,7 @@
     try {
       installStyle();
       candidateContainers().forEach(transform);
+      moveGradeButtons();
       addKenSeparate();
     } finally {
       scanning = false;
