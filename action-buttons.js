@@ -445,6 +445,7 @@
       if (/Google画像検索|画像検索/.test(el.textContent || '') && el.querySelector('iframe,img')) panels.push(el);
     });
     panels.forEach(function (panel) {
+      if (panel.classList.contains('kaitori-rakuten-panel')) return;
       if (panel.querySelector(':scope > .kaitori-ken-separate')) return;
       if (getComputedStyle(panel).position === 'static') panel.style.position = 'relative';
       var a = document.createElement('a');
