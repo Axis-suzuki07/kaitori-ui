@@ -595,6 +595,23 @@
     }
   }
 
+  // ボタンを上へ移したあとの空の枠が、下に白い余白として残らないようにする
+  function collapseEmptyBlocks() {
+    var host = document.getElementById('itm');
+    if (!host || !host.offsetHeight) return;
+    Array.prototype.forEach.call(host.children, function (el) {
+      if (/^(SCRIPT|STYLE)$/.test(el.tagName)) return;
+      if (el.getAttribute('data-kaitori-empty')) { el.style.display = ''; el.removeAttribute('data-kaitori-empty'); }
+      if (!el.offsetHeight || norm(el.innerText)) return;
+      var content = el.matches('img,iframe,video,canvas,svg,input,select,textarea,button') ||
+        Array.prototype.some.call(el.querySelectorAll('img,iframe,video,canvas,svg,input,select,textarea,button,a'),
+          function (c) { return c.offsetWidth && c.offsetHeight; });
+      if (content) return;
+      el.setAttribute('data-kaitori-empty', '1');
+      el.style.display = 'none';
+    });
+  }
+
   function scan() {
     lowerTopBar();
     ensureAiRed();
@@ -605,6 +622,7 @@
       candidateContainers().forEach(transform);
       moveGradeButtons();
       hideStrayButtons();
+      collapseEmptyBlocks();
       cleanupTopBar();
       addKenSeparate();
     } finally {
