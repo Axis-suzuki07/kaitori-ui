@@ -584,6 +584,33 @@
     document.head.appendChild(st);
   }
 
+  // ホーム画面アプリでヤフオクを開いて戻ると、画面の高さが縮んだままになり下に余白が出る。
+  // 縮まない高さ(lvh)を指定し、戻ったときに並べ直させる
+  var fillHooked = false;
+  function fillScreen(w) {
+    var d = w.document;
+    if (w.CSS && w.CSS.supports('height', '100lvh')) {
+      d.documentElement.style.height = '100lvh';
+      d.body.style.height = '100lvh';
+    }
+    if (fillHooked) return;
+    fillHooked = true;
+    var redo = function () {
+      if (d.visibilityState === 'hidden') return;
+      [50, 400, 1000].forEach(function (ms) {
+        setTimeout(function () {
+          d.body.style.display = 'block';
+          void d.body.offsetHeight;
+          d.body.style.display = '';
+          w.scrollTo(0, 0);
+        }, ms);
+      });
+    };
+    d.addEventListener('visibilitychange', redo);
+    w.addEventListener('pageshow', redo);
+    w.addEventListener('focus', redo);
+  }
+
   // ホーム画面アプリでは上端がぼやけるので、上の帯を下げる
   // （app.html が端末に古いまま残っていても効くように、ここで指定する）
   function lowerTopBar() {
@@ -592,6 +619,7 @@
     var w = window.parent;
     if (w.navigator.standalone || (w.matchMedia && w.matchMedia('(display-mode: standalone)').matches)) {
       bar.style.paddingTop = '36px';
+      fillScreen(w);
     }
   }
 
