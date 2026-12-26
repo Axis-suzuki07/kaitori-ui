@@ -138,46 +138,140 @@
     return parts.join(' ').trim();
   }
 
-  function rakutenUrl(container) {
-    var q = searchQuery(container);
-    return 'https://search.rakuten.co.jp/search/mall/' + encodeURIComponent(q) + '/';
+  function searchWords(container) {
+    var stop = /^(1円スタート|ショルダーバッグ|トートバッグ|ハンドバッグ|バッグ|レザー|PVC|ゴールド金具|シルバー金具|ブラウン|ブラック|ベージュ|ヴィンテージ|中古|美品|極美品)$/;
+    return searchQuery(container).split(/\s+/).filter(function (w) { return w.length > 1 && !stop.test(w); }).slice(0, 4);
   }
 
+  function rakutenImageUrl(container) {
+    return 'https://www.google.com/search?tbm=isch&hl=ja&gl=jp&q=' + encodeURIComponent(searchWords(container).join(' ') + ' site:item.rakuten.co.jp');
+  }
 
-  function openRakutenPanel(container, url) {
-    var host = document.getElementById('itm') || (container.closest && container.closest('#itm'));
-    if (!host) { window.open(url, '_blank', 'noopener'); return; }
+  var KEY_STORE = 'kaitoriYahooAppId';
+
+  function loadKeys() {
+    try { return localStorage.getItem(KEY_STORE) || null; } catch (e) { return null; }
+  }
+
+  function make(tag, css, text) {
+    var el = document.createElement(tag);
+    if (css) el.style.cssText = css;
+    if (text) el.textContent = text;
+    return el;
+  }
+
+  var BTN = 'display:block;box-sizing:border-box;width:100%;padding:9px;border:0;border-radius:8px;text-align:center;font-size:14px;font-weight:700;text-decoration:none;';
+
+  function newTab(text, url, css) {
+    var a = make('a', BTN + css, text);
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    return a;
+  }
+
+  function openPanel(container, mode) {
+    var host = document.getElementById('itm');
+    if (!host) { window.open(rakutenImageUrl(container), '_blank', 'noopener'); return; }
     var old = host.querySelector(':scope > .kaitori-rakuten-panel');
     if (old) old.remove();
-    var panel = document.createElement('div');
+    var panel = make('div', 'flex:0 0 52%;height:52vh;min-height:0;display:flex;flex-direction:column;background:#fff;border-top:4px solid ' + (mode === 'ken' ? '#65a30d' : '#dc2626'));
     panel.className = 'kaitori-rakuten-panel';
-    panel.style.cssText = 'flex:0 0 52%;min-height:0;display:flex;flex-direction:column;background:#fff;border-top:4px solid #dc2626;box-shadow:0 -4px 16px rgba(0,0,0,.18)';
-    var bar = document.createElement('div');
-    bar.style.cssText = 'flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid #e5e7eb;font-size:14px;font-weight:700';
-    var label = document.createElement('span');
-    label.textContent = '楽天市場：' + searchQuery(container);
-    label.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-    var actions = document.createElement('span');
-    actions.style.cssText = 'flex:none;display:flex;gap:8px';
-    var open = document.createElement('a');
-    open.textContent = '別画面';
-    open.href = url; open.target = '_blank'; open.rel = 'noopener noreferrer';
-    open.style.cssText = 'padding:7px 10px;border-radius:999px;background:#fee2e2;color:#991b1b;text-decoration:none;font-size:13px';
-    var close = document.createElement('button');
-    close.type = 'button'; close.textContent = '閉じる';
-    close.style.cssText = 'padding:7px 10px;border:0;border-radius:999px;background:#e5e7eb;color:#111827;font-size:13px;font-weight:700';
+    var bar = make('div', 'flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;font-weight:700');
+    var label = make('span', 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap', (mode === 'ken' ? '型の確認：' : '販売額(Yahoo!)：') + searchWords(container).join(' '));
+    var close = make('button', 'flex:none;padding:7px 10px;border:0;border-radius:999px;background:#e5e7eb;color:#111827;font-size:13px;font-weight:700', '閉じる');
+    close.type = 'button';
     close.onclick = function () { panel.remove(); };
-    actions.appendChild(open); actions.appendChild(close);
-    bar.appendChild(label); bar.appendChild(actions);
-    var frame = document.createElement('iframe');
-    var stop = /^(ショルダーバッグ|トートバッグ|ハンドバッグ|バッグ|レザー|PVC|ゴールド金具|シルバー金具|ブラウン|ブラック|ベージュ|ヴィンテージ|中古|美品|極美品)$/;
-    var words = searchQuery(container).split(/\s+/).filter(function (w) { return w && !stop.test(w); });
-    var imageQuery = words.slice(0, 4).join(' ') + ' バッグ';
-    frame.src = 'https://www.bing.com/images/search?setlang=ja&cc=JP&setmkt=ja-JP&q=' + encodeURIComponent(imageQuery);
-    frame.title = '楽天市場検索';
-    frame.style.cssText = 'flex:1 1 auto;min-height:0;width:100%;border:0;background:#fff';
-    panel.appendChild(bar); panel.appendChild(frame);
+    bar.appendChild(label); bar.appendChild(close);
+    var body = make('div', 'flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 12px;color:#111827;font-size:14px');
+    panel.appendChild(bar); panel.appendChild(body);
     host.appendChild(panel);
+    if (loadKeys()) searchItems(container, mode, body, searchWords(container));
+    else showSetup(container, mode, body);
+  }
+
+  function showSetup(container, mode, body, message) {
+    body.textContent = '';
+    body.appendChild(make('p', 'margin:0 0 8px', message || '下に画像と値段を並べるには、Yahoo!のClient IDを最初の1回だけ入れます。このスマホに保存します。'));
+    var input = make('input', 'display:block;box-sizing:border-box;width:100%;margin:0 0 8px;padding:9px;border:1px solid #d1d5db;border-radius:8px;font-size:16px');
+    input.placeholder = 'Client ID'; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.spellcheck = false;
+    body.appendChild(input);
+    var save = make('button', BTN + 'background:#dc2626;color:#fff;margin:0 0 8px', '保存して表示');
+    save.type = 'button';
+    save.onclick = function () {
+      var id = input.value.trim();
+      if (!id) return;
+      try { localStorage.setItem(KEY_STORE, id); }
+      catch (e) { showSetup(container, mode, body, 'このブラウザでは保存できませんでした。'); return; }
+      searchItems(container, mode, body, searchWords(container));
+    };
+    body.appendChild(save);
+    body.appendChild(newTab('Yahoo!の登録画面を開く', 'https://e.developer.yahoo.co.jp/register', 'background:#f3f4f6;color:#111827;margin:0 0 8px'));
+    body.appendChild(newTab('登録せず楽天の画像検索を別タブで開く', rakutenImageUrl(container), 'background:#f3f4f6;color:#111827'));
+  }
+
+  function searchItems(container, mode, body, words) {
+    body.textContent = '読み込み中…';
+    var fail = function (e) {
+      if (!body.isConnected) return;
+      showSetup(container, mode, body, '読み込めませんでした（' + ((e && e.message) || e) + '）。少し待って押し直すか、Client IDを入れ直してください。');
+    };
+    try {
+      window.google.script.run.withSuccessHandler(function (items) {
+        if (!body.isConnected) return;
+        items = items || [];
+        if (!items.length && words.length > 2) { searchItems(container, mode, body, words.slice(0, 2)); return; }
+        setTimeout(function () { showItems(container, mode, body, items); }, 0);
+      }).withFailureHandler(fail).yahooSearch(loadKeys(), words.join(' '));
+    } catch (e) { fail(e); }
+  }
+
+  function priceSummary(label, items) {
+    var p = items.map(function (i) { return Number(i.price); }).filter(function (n) { return n > 0; }).sort(function (x, y) { return x - y; });
+    if (!p.length) return null;
+    var n = p.length;
+    var mid = n % 2 ? p[(n - 1) / 2] : Math.round((p[n / 2 - 1] + p[n / 2]) / 2);
+    var yen = function (v) { return v.toLocaleString('ja-JP') + '円'; };
+    return make('p', 'margin:0 0 6px;font-weight:700', label + ' 中央値 ' + yen(mid) + '（' + yen(p[0]) + '〜' + yen(p[n - 1]) + '・' + n + '件）');
+  }
+
+  function showItems(container, mode, body, items) {
+    body.textContent = '';
+    if (!items.length) {
+      body.appendChild(make('p', 'margin:0 0 8px', 'Yahoo!ショッピングに該当する商品がありませんでした。'));
+      body.appendChild(newTab('楽天の画像検索を別タブで開く', rakutenImageUrl(container), 'background:#f3f4f6;color:#111827'));
+      return;
+    }
+    if (mode === 'raku') {
+      [['中古', true], ['新品', false]].forEach(function (g) {
+        var el = priceSummary(g[0], items.filter(function (i) { return !!i.used === g[1]; }));
+        if (el) body.appendChild(el);
+      });
+    }
+    var grid = make('div', 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px');
+    items.forEach(function (item) {
+      var card = make('div', 'display:flex;flex-direction:column;gap:4px;border:1px solid #e5e7eb;border-radius:10px;padding:6px');
+      if (/^https:\/\//.test(item.image || '')) {
+        var img = make('img', 'width:100%;aspect-ratio:1/1;object-fit:contain');
+        img.src = item.image; img.alt = item.name || ''; img.loading = 'lazy';
+        card.appendChild(img);
+      }
+      card.appendChild(make('div', 'font-size:11px;line-height:1.3;height:2.6em;overflow:hidden', item.name));
+      card.appendChild(make('div', 'font-size:15px;font-weight:700', (item.used ? '中古 ' : '新品 ') + Number(item.price).toLocaleString('ja-JP') + '円'));
+      if (/^https:\/\//.test(item.url || '')) card.appendChild(newTab('移動', item.url, 'background:#2563eb;color:#fff'));
+      grid.appendChild(card);
+    });
+    body.appendChild(grid);
+    body.appendChild(newTab('Web Services by Yahoo! JAPAN', 'https://developer.yahoo.co.jp/sitemap/', 'background:none;color:#6b7280;font-size:11px;font-weight:400'));
+  }
+
+  function hideGooglePanels() {
+    var host = document.getElementById('itm');
+    if (!host) return;
+    host.querySelectorAll('iframe').forEach(function (f) {
+      if (!/google\.[^/]+\/search|images\.google/.test(f.src || '')) return;
+      var panel = f.parentElement;
+      while (panel && panel.parentElement !== host) panel = panel.parentElement;
+      (panel || f).style.display = 'none';
+    });
   }
 
   function makeRakuten(container) {
@@ -185,9 +279,9 @@
     a.textContent = TEXT.rakuten;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
-    a.setAttribute('aria-label', '楽天市場でブランドとモデル名を検索');
-    a.href = rakutenUrl(container);
-    a.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); openRakutenPanel(container, rakutenUrl(container)); };
+    a.setAttribute('aria-label', 'Yahoo!ショッピングの画像と値段を表示');
+    a.href = rakutenImageUrl(container);
+    a.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); openPanel(container, 'raku'); };
     return a;
   }
 
@@ -295,7 +389,7 @@
     el.classList.add('kaitori-action-btn');
     el.setAttribute('data-kaitori-action', kind);
     if (kind === 'rakuten') {
-      el.href = rakutenUrl(container);
+      el.href = rakutenImageUrl(container);
       el.target = '_blank';
       el.rel = 'noopener noreferrer';
     }
@@ -358,7 +452,11 @@
       // 別の商品に変わったら、前の商品のボタンは引き継がない
       var it = window.itemJ;
       var key = it ? String(it.url || it.title || it.row || '') : '';
-      if (key && key !== productKey) { productKey = key; productControls = {}; }
+      if (key && key !== productKey) {
+        productKey = key; productControls = {};
+        // 前の商品の下画面も閉じる
+        container.querySelectorAll('.kaitori-rakuten-panel').forEach(function (p) { p.remove(); });
+      }
       ORDER.forEach(function (kind) { if (!controls[kind] && productControls[kind]) controls[kind] = productControls[kind]; });
     }
     if (!row) {
