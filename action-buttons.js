@@ -359,12 +359,8 @@
   function moveGradeButtons() {
     var host = document.getElementById('itm');
     if (!host) return;
-    var grades = [];
-    host.querySelectorAll('button,a,[role="button"]').forEach(function (el) {
-      var t = norm(el.textContent);
-      if (t === '美' || t === '良' || t === '並') grades.push(el);
-    });
-    if (grades.length !== 3) return;
+    var box = document.getElementById('itmc');
+    if (!box || !box.querySelector('.condbtn')) return;
     var back = findBack(host);
     if (!back || !back.parentElement) return;
     var header = back.parentElement;
@@ -384,10 +380,7 @@
     if (row.parentElement !== host || row.previousElementSibling !== header) {
       header.insertAdjacentElement('afterend', row);
     }
-    ['美', '良', '並'].forEach(function (label) {
-      var btn = grades.filter(function (g) { return norm(g.textContent) === label; })[0];
-      if (btn && btn.parentElement !== row) row.appendChild(btn);
-    });
+    if (box.parentElement !== row) row.appendChild(box);
   }
 
   function addKenSeparate() {
