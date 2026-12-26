@@ -311,6 +311,16 @@
     return null;
   }
 
+  var productRow = null;
+  var productControls = {};
+
+  function parentBar() {
+    try {
+      if (window.parent && window.parent !== window) return window.parent.document.getElementById('bar');
+    } catch (e) {}
+    return null;
+  }
+
   function transform(container) {
     if (!container || !container.isConnected) return false;
     if (container.classList && container.classList.contains('kaitori-action-row')) return false;
@@ -320,7 +330,10 @@
     if (isProduct && !findBack(container)) return false;
 
     installStyle();
-    var row = container.querySelector(':scope > .kaitori-action-row, :scope > * > .kaitori-action-row');
+    var row = isProduct && productRow ? productRow : container.querySelector(':scope > .kaitori-action-row, :scope > * > .kaitori-action-row');
+    if (isProduct) {
+      ORDER.forEach(function (kind) { if (!controls[kind] && productControls[kind]) controls[kind] = productControls[kind]; });
+    }
     if (!row) {
       row = document.createElement('div');
       row.className = 'kaitori-action-row';
@@ -350,6 +363,18 @@
       styleControl(el, kind, container);
       row.appendChild(el);
     });
+    if (isProduct) {
+      productRow = row;
+      productControls = controls;
+      var bar = parentBar();
+      if (bar) {
+        bar.style.height = 'auto';
+        bar.style.minHeight = '52px';
+        bar.style.justifyContent = 'space-between';
+        bar.style.gap = '8px';
+        if (row.parentElement !== bar) bar.appendChild(row);
+      }
+    }
     container.setAttribute('data-kaitori-actions', '1');
     return true;
   }
@@ -364,28 +389,24 @@
     var back = findBack(host);
     if (!back || !back.parentElement) return;
     var header = back.parentElement;
-    var row = host.querySelector(':scope > .kaitori-grade-row');
-    if (!row) {
-      row = document.createElement('div');
-      row.className = 'kaitori-grade-row';
+    header.style.display = 'flex';
+    header.style.alignItems = 'center';
+    header.style.justifyContent = 'space-between';
+    header.style.gap = '8px';
+    box.classList.add('kaitori-grade-box');
+    if (box.parentElement !== header) header.appendChild(box);
+  }
+
+  function cleanupTopBar() {
+    var host = document.getElementById('itm');
+    var open = host && getComputedStyle(host).display !== 'none' && window.itemOpen !== false;
+    if (open) return;
+    var bar = parentBar();
+    if (bar && productRow && productRow.parentElement === bar) {
+      bar.removeChild(productRow);
+      bar.style.height = '';
+      bar.style.minHeight = '';
     }
-    var top = 0;
-    var el = header;
-    while (el && el !== host) {
-      var pos = getComputedStyle(el).position;
-      if (pos === 'sticky' || pos === 'fixed') { top = el.getBoundingClientRect().height; break; }
-      el = el.parentElement;
-    }
-    row.style.cssText = 'position:sticky;top:' + top + 'px;z-index:40;display:flex;justify-content:flex-end;gap:8px;padding:8px 4px;background:rgba(255,255,255,.96)';
-    if (row.parentElement !== host || row.previousElementSibling !== header) {
-      header.insertAdjacentElement('afterend', row);
-    }
-    if (box.parentElement !== row) row.appendChild(box);
-    box.querySelectorAll('.condbtn').forEach(function (btn) {
-      var bg = (btn.style.background || btn.style.backgroundColor || '').replace(/\s/g, '');
-      var filled = bg && bg !== '#fff' && bg !== '#ffffff' && bg !== 'rgb(255,255,255)' && bg !== 'transparent';
-      btn.classList.toggle('kaitori-cond-on', !!filled);
-    });
   }
 
   function addKenSeparate() {
@@ -449,7 +470,7 @@
     if (document.getElementById('kaitori-ai-red')) return;
     var st = document.createElement('style');
     st.id = 'kaitori-ai-red';
-    st.textContent = '.aiw{color:#dc2626 !important}.kaitori-grade-row .condbtn{border-radius:12px !important;background:#fff !important}.kaitori-grade-row .condbtn[data-c="美"]{color:#2563eb !important;border-color:#2563eb !important}.kaitori-grade-row .condbtn[data-c="良"]{color:#16a34a !important;border-color:#16a34a !important}.kaitori-grade-row .condbtn[data-c="並"]{color:#ea580c !important;border-color:#ea580c !important}.kaitori-grade-row .condbtn.kaitori-cond-on{box-shadow:0 0 0 2px #fff,0 0 0 4px currentColor !important}';
+    st.textContent = '.aiw{color:#dc2626 !important}.kaitori-grade-box .condbtn{border-radius:12px !important;width:44px !important;height:44px !important}';
     document.head.appendChild(st);
   }
 
@@ -461,6 +482,7 @@
       installStyle();
       candidateContainers().forEach(transform);
       moveGradeButtons();
+      cleanupTopBar();
       addKenSeparate();
     } finally {
       scanning = false;
