@@ -553,7 +553,7 @@
     if (document.getElementById('kaitori-ai-red')) return;
     var st = document.createElement('style');
     st.id = 'kaitori-ai-red';
-    st.textContent = '.aiw{color:#dc2626 !important}.kaitori-grade-box .condbtn{border-radius:12px !important;width:44px !important;height:44px !important}';
+    st.textContent = '.aiw{color:#dc2626 !important;background:#fff;border-radius:6px;padding:1px 4px;margin-right:3px}.kaitori-grade-box .condbtn{border-radius:12px !important;width:44px !important;height:44px !important}';
     document.head.appendChild(st);
   }
 
