@@ -381,6 +381,11 @@
       header.insertAdjacentElement('afterend', row);
     }
     if (box.parentElement !== row) row.appendChild(box);
+    box.querySelectorAll('.condbtn').forEach(function (btn) {
+      var bg = (btn.style.background || btn.style.backgroundColor || '').replace(/\s/g, '');
+      var filled = bg && bg !== '#fff' && bg !== '#ffffff' && bg !== 'rgb(255,255,255)' && bg !== 'transparent';
+      btn.classList.toggle('kaitori-cond-on', !!filled);
+    });
   }
 
   function addKenSeparate() {
@@ -444,7 +449,7 @@
     if (document.getElementById('kaitori-ai-red')) return;
     var st = document.createElement('style');
     st.id = 'kaitori-ai-red';
-    st.textContent = '.aiw{color:#dc2626 !important}.kaitori-grade-row .condbtn{border-radius:12px !important}';
+    st.textContent = '.aiw{color:#dc2626 !important}.kaitori-grade-row .condbtn{border-radius:12px !important;background:#fff !important}.kaitori-grade-row .condbtn[data-c="美"]{color:#2563eb !important;border-color:#2563eb !important}.kaitori-grade-row .condbtn[data-c="良"]{color:#16a34a !important;border-color:#16a34a !important}.kaitori-grade-row .condbtn[data-c="並"]{color:#ea580c !important;border-color:#ea580c !important}.kaitori-grade-row .condbtn.kaitori-cond-on{box-shadow:0 0 0 2px #fff,0 0 0 4px currentColor !important}';
     document.head.appendChild(st);
   }
 
