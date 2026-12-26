@@ -50,11 +50,12 @@
     return !el.querySelector('button,a,[role="button"]');
   }
 
-  function controlsIn(root) {
+  function controlsIn(root, skip) {
     var out = {};
     var els = root.querySelectorAll('button,a,[role="button"],span,div');
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
+      if (skip && skip.contains(el)) continue;
       if (!isControl(el)) continue;
       var kind = kindOf(el);
       if (!out[kind]) out[kind] = el;
@@ -227,8 +228,9 @@
     a.innerHTML = 'ヤフ<br>オク';
     a.setAttribute('aria-label', 'ヤフオク');
     a.href = item && item.url ? item.url : '#';
-    a.target = '_top';
-    a.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); openRakutenPanel(container, rakutenUrl(container)); };
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.onclick = function (ev) { ev.stopPropagation(); if (a.getAttribute('href') === '#') ev.preventDefault(); };
     return a;
   }
 
@@ -332,6 +334,7 @@
 
   var productRow = null;
   var productControls = {};
+  var productKey = '';
 
   function parentBar() {
     try {
@@ -343,8 +346,8 @@
   function transform(container) {
     if (!container || !container.isConnected) return false;
     if (container.classList && container.classList.contains('kaitori-action-row')) return false;
-    var controls = controlsIn(container);
     var isProduct = container.id === 'itm';
+    var controls = controlsIn(container, isProduct ? productRow : null);
     if (!isProduct && container.closest && container.closest('#itm')) return false;
     if (!isProduct && (!controls.han || !controls.del || !controls.yahoo)) return false;
     if (isProduct && !findBack(container)) return false;
@@ -352,6 +355,10 @@
     installStyle();
     var row = isProduct && productRow ? productRow : container.querySelector(':scope > .kaitori-action-row, :scope > * > .kaitori-action-row');
     if (isProduct) {
+      // 別の商品に変わったら、前の商品のボタンは引き継がない
+      var it = window.itemJ;
+      var key = it ? String(it.url || it.title || it.row || '') : '';
+      if (key && key !== productKey) { productKey = key; productControls = {}; }
       ORDER.forEach(function (kind) { if (!controls[kind] && productControls[kind]) controls[kind] = productControls[kind]; });
     }
     if (!row) {
@@ -382,6 +389,10 @@
       if (!el) return;
       styleControl(el, kind, container);
       row.appendChild(el);
+    });
+    // 描き直しで入れ替わった古いボタンを列から取り除く
+    Array.prototype.slice.call(row.children).forEach(function (el) {
+      if (!ORDER.some(function (k) { return controls[k] === el; })) row.removeChild(el);
     });
     if (isProduct && controls.buy) {
       row.querySelectorAll('.kaitori-action-btn').forEach(function (b) {
