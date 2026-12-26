@@ -342,6 +342,7 @@
     if (container.classList && container.classList.contains('kaitori-action-row')) return false;
     var controls = controlsIn(container);
     var isProduct = container.id === 'itm';
+    if (!isProduct && container.closest && container.closest('#itm')) return false;
     if (!isProduct && (!controls.han || !controls.del || !controls.yahoo)) return false;
     if (isProduct && !findBack(container)) return false;
 
@@ -389,6 +390,7 @@
         bar.style.justifyContent = 'space-between';
         bar.style.gap = '8px';
         row.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1 1 auto;min-width:0';
+        bar.querySelectorAll('.kaitori-action-row').forEach(function (r) { if (r !== row) r.remove(); });
         if (row.parentElement !== bar) bar.appendChild(row);
       }
     }
