@@ -8,6 +8,7 @@
     '判': 'han',
     '消': 'del',
     '確定': 'del',
+    '買': 'buy',
     'ヤフオク': 'yahoo',
     'ヤフオクで開く': 'yahoo',
     '出品ページを開く': 'yahoo'
@@ -15,6 +16,7 @@
   var COLORS = {
     ken: '#84cc16',
     rakuten: '#dc2626',
+    buy: '#dc2626',
     han: '#2563eb',
     yahoo: '#facc15',
     del: '#374151'
@@ -22,11 +24,12 @@
   var TEXT = {
     ken: '検',
     rakuten: '楽',
+    buy: '買',
     han: '判',
     yahoo: 'ヤフオク',
     del: '消'
   };
-  var ORDER = ['ken', 'rakuten', 'yahoo', 'han', 'del'];
+  var ORDER = ['ken', 'rakuten', 'buy', 'yahoo', 'han', 'del'];
   var scanning = false;
   var scanTimer = 0;
 
@@ -465,7 +468,7 @@
   function hideStrayButtons() {
     var host = document.getElementById('itm');
     if (!host || !productRow) return;
-    var labels = ['検', '楽', '買', 'ヤフオク', '判', '消', '確定'];
+    var labels = ['検', '楽', 'ヤフオク', '判', '消', '確定'];
     host.querySelectorAll('button,a,[role="button"],span,div').forEach(function (el) {
       if (productRow.contains(el)) return;
       if (el.querySelector('button,a,[role="button"]')) return;
