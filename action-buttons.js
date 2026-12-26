@@ -66,6 +66,8 @@
     var style = document.createElement('style');
     style.id = 'kaitori-action-buttons-style';
     style.textContent = [
+      // 素早く2回押しても拡大しないようにする（指2本の拡大・縮小はそのまま使える）
+      '*{touch-action:manipulation}',
       '.kaitori-action-row{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;box-sizing:border-box!important;padding:0!important;background:transparent!important;border:0!important}',
       '.kaitori-action-row.kaitori-action-row-inline{width:100%!important;padding:8px 0!important}',
       '.kaitori-action-btn{flex:0 1 44px!important;min-width:36px!important;width:44px!important;height:44px!important;min-height:44px!important;aspect-ratio:1/1!important;margin:0!important;padding:0 2px!important;border:0!important;border-radius:50%!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#fff!important;font-size:16px!important;font-weight:700!important;line-height:1!important;text-align:center!important;text-decoration:none!important;white-space:nowrap!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent}',
