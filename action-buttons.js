@@ -77,6 +77,15 @@
       '.kaitori-action-btn.kaitori-action-seen{box-shadow:inset 0 0 0 3px rgba(255,255,255,.75)!important}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(style);
+    try {
+      var pd = window.parent && window.parent !== window ? window.parent.document : null;
+      if (pd && !pd.getElementById('kaitori-action-buttons-style')) {
+        var ps = pd.createElement('style');
+        ps.id = 'kaitori-action-buttons-style';
+        ps.textContent = style.textContent;
+        (pd.head || pd.documentElement).appendChild(ps);
+      }
+    } catch (e) {}
   }
 
   function cleanPart(s) {
@@ -372,6 +381,7 @@
         bar.style.minHeight = '52px';
         bar.style.justifyContent = 'space-between';
         bar.style.gap = '8px';
+        row.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1 1 auto;min-width:0';
         if (row.parentElement !== bar) bar.appendChild(row);
       }
     }
