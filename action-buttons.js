@@ -308,6 +308,13 @@
       var item = itemFor(container);
       el.classList.toggle('kaitori-action-seen', !!(item && item.seen));
     }
+    var bg = kind === 'del' && norm(el.textContent) === '確定' ? '#b42318' : COLORS[kind];
+    var fg = kind === 'ken' || kind === 'yahoo' ? '#111827' : '#fff';
+    el.style.cssText = 'flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;margin:0' +
+      (kind === 'del' ? ' 0 0 12px' : '') + ';padding:0 2px;border:0;border-radius:50%;box-sizing:border-box;' +
+      'display:inline-flex;align-items:center;justify-content:center;background:' + bg + ';color:' + fg + ';' +
+      'font-size:' + (kind === 'yahoo' ? '11px' : '16px') + ';font-weight:700;line-height:1.05;text-align:center;' +
+      'text-decoration:none;white-space:normal;cursor:pointer;-webkit-tap-highlight-color:transparent';
   }
 
   function findBack(container) {
