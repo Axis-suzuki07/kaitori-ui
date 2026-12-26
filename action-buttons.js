@@ -640,6 +640,27 @@
     });
   }
 
+  // メールのリンクから開くと、端末に残っていた古い一覧（終了待ちなど）で商品画面が出る。
+  // 新しい一覧で状態か査定額が変わったら、開いている商品画面を描き直して金額を出す
+  function refreshOpenItem() {
+    var cur = window.itemJ;
+    if (!document.getElementById('itm') || !cur || !Array.isArray(window.lastA) || typeof window.openItem !== 'function') return;
+    var fresh = null;
+    for (var i = 0; i < window.lastA.length; i++) {
+      var x = window.lastA[i];
+      if (cur.url ? x.url === cur.url : (String(x.row) === String(cur.row) && x.title === cur.title)) { fresh = x; break; }
+    }
+    if (!fresh || fresh === cur) return;
+    var sig = function (j) { return [j.status, j.bid, !!j.busy].join('|'); };
+    if (sig(fresh) === sig(cur)) return;
+    var body = document.getElementById('itmb');
+    var top = body ? body.scrollTop : 0;
+    productKey = ''; // 前の状態のボタンは引き継がない
+    window.openItem(fresh);
+    body = document.getElementById('itmb');
+    if (body) body.scrollTop = top;
+  }
+
   function scan() {
     lowerTopBar();
     ensureAiRed();
@@ -647,6 +668,7 @@
     scanning = true;
     try {
       installStyle();
+      refreshOpenItem();
       candidateContainers().forEach(transform);
       moveGradeButtons();
       hideStrayButtons();
