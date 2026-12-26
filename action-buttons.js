@@ -14,7 +14,7 @@
   };
   var COLORS = {
     ken: '#84cc16',
-    rakuten: '#7c3aed',
+    rakuten: '#dc2626',
     han: '#2563eb',
     yahoo: '#facc15',
     del: '#374151'
@@ -175,7 +175,7 @@
     if (!host) { window.open(rakutenImageUrl(container), '_blank', 'noopener'); return; }
     var old = host.querySelector(':scope > .kaitori-rakuten-panel');
     if (old) old.remove();
-    var panel = make('div', 'flex:0 0 52%;height:52vh;min-height:0;display:flex;flex-direction:column;background:#fff;border-top:4px solid ' + (mode === 'ken' ? '#65a30d' : '#7c3aed'));
+    var panel = make('div', 'flex:0 0 52%;height:52vh;min-height:0;display:flex;flex-direction:column;background:#fff;border-top:4px solid ' + (mode === 'ken' ? '#65a30d' : '#dc2626'));
     panel.className = 'kaitori-rakuten-panel';
     var bar = make('div', 'flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;font-weight:700');
     var label = make('span', 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap', (mode === 'ken' ? '型の確認：' : '販売額(Yahoo!)：') + searchWords(container).join(' '));
@@ -196,7 +196,7 @@
     var input = make('input', 'display:block;box-sizing:border-box;width:100%;margin:0 0 8px;padding:9px;border:1px solid #d1d5db;border-radius:8px;font-size:16px');
     input.placeholder = 'Client ID'; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.spellcheck = false;
     body.appendChild(input);
-    var save = make('button', BTN + 'background:#7c3aed;color:#fff;margin:0 0 8px', '保存して表示');
+    var save = make('button', BTN + 'background:#dc2626;color:#fff;margin:0 0 8px', '保存して表示');
     save.type = 'button';
     save.onclick = function () {
       var id = input.value.trim();
