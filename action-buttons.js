@@ -584,7 +584,19 @@
     document.head.appendChild(st);
   }
 
+  // ホーム画面アプリでは上端がぼやけるので、上の帯を下げる
+  // （app.html が端末に古いまま残っていても効くように、ここで指定する）
+  function lowerTopBar() {
+    var bar = parentBar();
+    if (!bar) return;
+    var w = window.parent;
+    if (w.navigator.standalone || (w.matchMedia && w.matchMedia('(display-mode: standalone)').matches)) {
+      bar.style.paddingTop = '36px';
+    }
+  }
+
   function scan() {
+    lowerTopBar();
     ensureAiRed();
     if (scanning) return;
     scanning = true;
