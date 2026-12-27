@@ -634,26 +634,46 @@
     if (body) body.scrollTop = top;
   }
 
-  // 商品ページの下に、出品ページのURLを出す
-  function showItemUrl() {
+  // 「一覧へ」の右の空きに「コピー」ボタンを置き、出品ページのURLをコピーする
+  function showCopyButton() {
     var host = document.getElementById('itm');
-    var body = document.getElementById('itmb') || host;
-    if (!host || !body || !window.itemJ || !window.itemJ.url) return;
-    var url = String(window.itemJ.url);
-    var box = body.querySelector(':scope > .kaitori-item-url');
-    if (!box) {
-      box = document.createElement('div');
-      box.className = 'kaitori-item-url';
-      box.style.cssText = 'padding:14px 16px 28px;border-top:1px solid #e5e7eb;background:#fff;word-break:break-all';
-      var a = document.createElement('a');
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.style.cssText = 'color:#2563eb;font-size:13px;line-height:1.5;text-decoration:underline';
-      box.appendChild(a);
+    if (!host) return;
+    var back = findBack(host);
+    if (!back || !back.parentElement) return;
+    var header = back.parentElement;
+    var btn = header.querySelector(':scope > .kaitori-copy-url');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kaitori-copy-url';
+      btn.textContent = 'コピー';
+      btn.style.cssText = 'flex:none;margin-left:8px;margin-right:auto;padding:9px 14px;border:0;border-radius:999px;background:#e5e7eb;color:#111827;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent';
+      btn.onclick = function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var url = window.itemJ && window.itemJ.url ? String(window.itemJ.url) : '';
+        if (!url) return;
+        var done = function () {
+          btn.textContent = 'コピー済み';
+          setTimeout(function () { btn.textContent = 'コピー'; }, 1500);
+        };
+        var fallback = function () {
+          var ta = document.createElement('textarea');
+          ta.value = url;
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); done(); } catch (e) {}
+          ta.remove();
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done, fallback);
+        } else {
+          fallback();
+        }
+      };
     }
-    var link = box.querySelector('a');
-    if (link.getAttribute('href') !== url) { link.href = url; link.textContent = url; }
-    if (body.lastElementChild !== box) body.appendChild(box);
+    if (btn.parentElement !== header) back.insertAdjacentElement('afterend', btn);
   }
 
   function scan() {
@@ -665,7 +685,7 @@
       installStyle();
       refreshOpenItem();
       candidateContainers().forEach(transform);
-      showItemUrl();
+      showCopyButton();
       moveGradeButtons();
       hideStrayButtons();
       collapseEmptyBlocks();
