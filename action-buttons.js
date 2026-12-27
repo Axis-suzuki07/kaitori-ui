@@ -634,6 +634,28 @@
     if (body) body.scrollTop = top;
   }
 
+  // 商品ページの下に、出品ページのURLを出す
+  function showItemUrl() {
+    var host = document.getElementById('itm');
+    var body = document.getElementById('itmb') || host;
+    if (!host || !body || !window.itemJ || !window.itemJ.url) return;
+    var url = String(window.itemJ.url);
+    var box = body.querySelector(':scope > .kaitori-item-url');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'kaitori-item-url';
+      box.style.cssText = 'padding:14px 16px 28px;border-top:1px solid #e5e7eb;background:#fff;word-break:break-all';
+      var a = document.createElement('a');
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.style.cssText = 'color:#2563eb;font-size:13px;line-height:1.5;text-decoration:underline';
+      box.appendChild(a);
+    }
+    var link = box.querySelector('a');
+    if (link.getAttribute('href') !== url) { link.href = url; link.textContent = url; }
+    if (body.lastElementChild !== box) body.appendChild(box);
+  }
+
   function scan() {
     lowerTopBar();
     ensureAiRed();
@@ -643,6 +665,7 @@
       installStyle();
       refreshOpenItem();
       candidateContainers().forEach(transform);
+      showItemUrl();
       moveGradeButtons();
       hideStrayButtons();
       collapseEmptyBlocks();
