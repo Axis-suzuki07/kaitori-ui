@@ -179,13 +179,12 @@
     var body = make('div', 'flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 12px;color:#111827;font-size:14px');
     panel.appendChild(bar); panel.appendChild(body);
     host.appendChild(panel);
-    if (loadKeys()) searchItems(container, mode, body, searchWords(container));
-    else showSetup(container, mode, body);
+    searchItems(container, mode, body, searchWords(container));
   }
 
   function showSetup(container, mode, body, message) {
     body.textContent = '';
-    body.appendChild(make('p', 'margin:0 0 8px', message || '下に画像と値段を並べるには、Yahoo!のClient IDを最初の1回だけ入れます。このスマホに保存します。'));
+    body.appendChild(make('p', 'margin:0 0 8px', message || '下に画像と値段を並べるには、Yahoo!のClient IDを最初の1回だけ入れます。保存すると、どの端末でも使えます。'));
     var input = make('input', 'display:block;box-sizing:border-box;width:100%;margin:0 0 8px;padding:9px;border:1px solid #d1d5db;border-radius:8px;font-size:16px');
     input.placeholder = 'Client ID'; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.spellcheck = false;
     body.appendChild(input);
@@ -194,27 +193,30 @@
     save.onclick = function () {
       var id = input.value.trim();
       if (!id) return;
-      try { localStorage.setItem(KEY_STORE, id); }
-      catch (e) { showSetup(container, mode, body, 'このブラウザでは保存できませんでした。'); return; }
-      searchItems(container, mode, body, searchWords(container));
+      searchItems(container, mode, body, searchWords(container), id);
     };
     body.appendChild(save);
     body.appendChild(newTab('Yahoo!の登録画面を開く', 'https://e.developer.yahoo.co.jp/register', 'background:#f3f4f6;color:#111827'));
   }
 
-  function searchItems(container, mode, body, words) {
+  function searchItems(container, mode, body, words, typed) {
+    // Client IDはApps Script側に保存する。以前このスマホに保存した分は、一度渡して引き継ぐ
+    var id = typed || loadKeys() || '';
     body.textContent = '読み込み中…';
     var fail = function (e) {
       if (!body.isConnected) return;
+      var msg = String((e && e.message) || e);
+      if (!id && msg.indexOf('Client ID') >= 0) { showSetup(container, mode, body); return; }
       showSetup(container, mode, body, '読み込めませんでした（' + ((e && e.message) || e) + '）。少し待って押し直すか、Client IDを入れ直してください。');
     };
     try {
       window.google.script.run.withSuccessHandler(function (items) {
         if (!body.isConnected) return;
         items = items || [];
+        if (id) { try { localStorage.removeItem(KEY_STORE); } catch (e) {} }
         if (!items.length && words.length > 2) { searchItems(container, mode, body, words.slice(0, 2)); return; }
         setTimeout(function () { showItems(container, mode, body, items); }, 0);
-      }).withFailureHandler(fail).yahooSearch(loadKeys(), words.join(' '));
+      }).withFailureHandler(fail).yahooSearch(id, words.join(' '));
     } catch (e) { fail(e); }
   }
 
