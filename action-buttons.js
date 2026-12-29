@@ -77,7 +77,15 @@
       '.kaitori-action-btn[data-kaitori-action="del"]{background:' + COLORS.del + '!important;margin-left:12px!important}',
       '.kaitori-action-btn[data-kaitori-action="del"].kaitori-action-armed{background:#b42318!important}',
       '.kaitori-action-btn[data-kaitori-action="yahoo"]{font-size:11px!important;line-height:1.05!important;white-space:normal!important}',
-      '.kaitori-action-btn.kaitori-action-seen{box-shadow:inset 0 0 0 3px rgba(255,255,255,.75)!important}'
+      '.kaitori-action-btn.kaitori-action-seen{box-shadow:inset 0 0 0 3px rgba(255,255,255,.75)!important}',
+      // 一覧は行を詰め、上の見出しも薄くして、商品を1画面に多く出す
+      '#list .item{padding-top:7px!important;padding-bottom:7px!important}',
+      '#list .item .n{line-height:1.35!important}',
+      '#list .item .s{margin-top:2px!important}',
+      'body.wait-view #list .item{margin-top:4px!important;margin-bottom:4px!important}',
+      'header{padding-top:4px!important;padding-bottom:4px!important}',
+      'header h1,header h2{margin-top:0!important;margin-bottom:2px!important}',
+      '#msg:empty{display:none!important}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(style);
     try {
@@ -593,7 +601,7 @@
     if (!bar) return;
     var w = window.parent;
     if (w.navigator.standalone || (w.matchMedia && w.matchMedia('(display-mode: standalone)').matches)) {
-      bar.style.paddingTop = '36px';
+      bar.style.paddingTop = '20px';
       fillScreen(w);
     }
   }
