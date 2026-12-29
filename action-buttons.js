@@ -686,6 +686,106 @@
     if (btn.parentElement !== header) back.insertAdjacentElement('afterend', btn);
   }
 
+  // 「選ぶ」：一覧にあるブランドだけをプルに出し、選んだブランドの品だけを表示する（待ち・結果の両方）
+  var pickBrand = '';
+  var BRAND_NAMES = [['ルイ・ヴィトン', /ヴィトン|LOUIS ?VUITTON|\bLV\b/i], ['シャネル', /シャネル|CHANEL/i], ['エルメス', /エルメス|HERMES/i], ['グッチ', /グッチ|GUCCI/i], ['ディオール', /ディオール|DIOR/i], ['フェンディ', /フェンディ|FENDI/i], ['プラダ', /プラダ|PRADA/i], ['ロエベ', /ロエベ|LOEWE/i], ['セリーヌ', /セリーヌ|CELINE/i], ['バレンシアガ', /バレンシアガ|BALENCIAGA/i], ['サンローラン', /サンローラン|SAINT ?LAURENT|YSL/i], ['ボッテガ', /ボッテガ|BOTTEGA/i], ['バーバリー', /バーバリー|BURBERRY/i], ['フェラガモ', /フェラガモ|FERRAGAMO/i], ['カルティエ', /カルティエ|CARTIER/i], ['クロエ', /クロエ|CHLOE|CHLOÉ/i], ['ミュウミュウ', /ミュウミュウ|MIU ?MIU/i], ['ジバンシィ', /ジバンシ|GIVENCHY/i], ['ジミーチュウ', /ジミー ?チュウ|JIMMY ?CHOO/i], ['コーチ', /コーチ|COACH/i], ['カシオ', /カシオ|CASIO|G-?SHOCK|Gショック/i], ['セイコー', /セイコー|SEIKO/i], ['シチズン', /シチズン|CITIZEN/i]];
+
+  function brandName(s) {
+    for (var i = 0; i < BRAND_NAMES.length; i++) if (BRAND_NAMES[i][1].test(s)) return BRAND_NAMES[i][0];
+    return '';
+  }
+
+  function rowBrand(el) {
+    var item = itemFor(el.querySelector('[data-r]') || el);
+    var own = item ? cleanPart(item.brand) : '';
+    var t = el.querySelector('.n');
+    return brandName(own) || own || brandName((item && item.title) || (t && t.textContent) || el.textContent) || 'その他';
+  }
+
+  function brandPicker() {
+    var list = document.getElementById('list');
+    var del = document.getElementById('delSel');
+    if (!list || !del) return;
+    var wrap = document.getElementById('kaitori-brand-pick');
+    if (!wrap) {
+      wrap = document.createElement('span');
+      wrap.id = 'kaitori-brand-pick';
+      wrap.style.cssText = 'position:relative;display:inline-flex;min-width:0';
+      var face = document.createElement('button');
+      face.type = 'button';
+      face.className = del.className;
+      face.textContent = '選ぶ';
+      var sel = document.createElement('select');
+      sel.setAttribute('aria-label', 'ブランドを選ぶ');
+      sel.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer';
+      sel.onchange = function () {
+        pickBrand = sel.value;
+        var un = document.getElementById('unSel');
+        if (un && !un.disabled) un.click();
+        brandPicker();
+      };
+      wrap.appendChild(face);
+      wrap.appendChild(sel);
+    }
+    // 査定と削除の間に置く（並び順がどちらでも間に入る）
+    var flaw = document.getElementById('flawSel');
+    var ref = del;
+    if (flaw && flaw.parentNode === del.parentNode && (del.compareDocumentPosition(flaw) & 4)) ref = flaw;
+    if (wrap.nextSibling !== ref) ref.parentNode.insertBefore(wrap, ref);
+    // 大きさは隣の削除ボタンにそろえる
+    var cs = getComputedStyle(del);
+    var fb = wrap.querySelector('button');
+    if (cs.display !== 'none') {
+      if (wrap.style.flex !== cs.flex) wrap.style.flex = cs.flex;
+      ['fontSize', 'fontWeight', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius', 'minHeight', 'height'].forEach(function (p) {
+        if (fb.style[p] !== cs[p]) fb.style[p] = cs[p];
+      });
+      fb.style.width = '100%';
+      fb.style.margin = '0';
+      fb.style.whiteSpace = 'nowrap';
+    }
+
+    var rows = list.querySelectorAll('.item');
+    var names = [], count = {}, brands = [];
+    Array.prototype.forEach.call(rows, function (el) {
+      var b = rowBrand(el);
+      brands.push(b);
+      if (!count[b]) names.push(b);
+      count[b] = (count[b] || 0) + 1;
+    });
+    if (pickBrand && !count[pickBrand]) pickBrand = '';
+    Array.prototype.forEach.call(rows, function (el, i) {
+      var hide = !!pickBrand && brands[i] !== pickBrand;
+      if (hide) { el.style.setProperty('display', 'none', 'important'); el.setAttribute('data-kaitori-off', '1'); }
+      else if (el.getAttribute('data-kaitori-off')) { el.style.removeProperty('display'); el.removeAttribute('data-kaitori-off'); }
+    });
+    // 絞り込み中の「すべて選ぶ」は、隠れた品まで選んで削除しかねないので隠す
+    var all = document.getElementById('allSel');
+    if (all) {
+      var v = pickBrand ? 'none' : '';
+      if (all.style.display !== v) all.style.display = v;
+    }
+
+    var box = wrap.querySelector('select');
+    names.sort(function (a, b) { return count[b] - count[a]; });
+    var key = names.map(function (n) { return n + count[n]; }).join('|');
+    // 開いている最中に作り直すと閉じるので、中身が変わったときだけ
+    if (box.getAttribute('data-key') !== key) {
+      box.setAttribute('data-key', key);
+      box.textContent = '';
+      [''].concat(names).forEach(function (n) {
+        var o = document.createElement('option');
+        o.value = n;
+        o.textContent = n ? n + '（' + count[n] + '）' : 'すべて（' + rows.length + '）';
+        box.appendChild(o);
+      });
+    }
+    if (box.value !== pickBrand) box.value = pickBrand;
+    var label = pickBrand || '選ぶ';
+    var btn = wrap.querySelector('button');
+    if (btn.textContent !== label) btn.textContent = label;
+  }
+
   function scan() {
     lowerTopBar();
     ensureAiRed();
@@ -700,6 +800,7 @@
       hideStrayButtons();
       collapseEmptyBlocks();
       cleanupTopBar();
+      brandPicker();
     } finally {
       scanning = false;
     }
