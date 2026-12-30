@@ -1,1 +1,30 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><script src="../resume.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>ROLEX図鑑</title><link rel="stylesheet" href="ui.css"></head><body><div class="top"><a href="./">‹ ホーム</a><b>ROLEX図鑑</b></div><div class="wrap"><p class="note">準備中です。</p></div></body></html>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><script src="../resume.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>ROLEX図鑑</title><link rel="stylesheet" href="ui.css">
+<style>.card{cursor:pointer}summary{cursor:pointer;font-weight:700;font-size:17px}summary span{display:block;font-weight:400;font-size:13px;color:#7a6f63}dt{font-size:12px;color:#7a6f63;margin-top:10px}dd{margin:0;white-space:pre-wrap;word-break:break-word}figure{margin:12px 0 0}figure img{display:block;width:100%;height:auto;border-radius:10px}figcaption{font-size:12px;color:#7a6f63;text-align:center}#q{width:100%;font-size:16px;padding:10px 12px;border:1px solid #d9cfbd;border-radius:10px;margin:0 0 12px}</style>
+<script src="config.js"></script><script src="../bridge.js"></script></head><body>
+<div class="top"><a href="./" id="back">‹ ホーム</a><b id="ttl">ROLEX図鑑</b></div><div class="wrap"><input id="q" type="search" placeholder="型番で探す（例：16610）"><div id="m" class="note">読み込み中…</div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},list=null,cache={},seq=0;
+function el(t,x,p){var e=document.createElement(t);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
+function call(fn,args,ok){var s=seq;var r=google.script.run.withSuccessHandler(function(v){if(s===seq)ok(v)}).withFailureHandler(function(e){if(s===seq)$('m').textContent='読み込めません：'+((e&&e.message)||'')});r[fn].apply(null,args)}
+function card(title,sub,hash){var a=el('a',null,$('m'));a.className='card';a.href=hash;el('b',title,a);if(sub){el('div',sub,a).className='note'}}
+function home(){var q=$('q').value.trim().toUpperCase();$('m').textContent='';$('m').className='';
+ if(q){var n=0;list.forEach(function(s){s.refs.forEach(function(r){if(r.toUpperCase().indexOf(q)>=0&&n<60){n++;card(r,s.name,'#'+encodeURIComponent(s.name)+'/'+encodeURIComponent(r))}})});if(!n)el('p','見つかりません',$('m'));return}
+ card('部位の名前','ベゼル・リューズなどの呼び方と確認点','#'+encodeURIComponent('部位の名前'));
+ list.forEach(function(s){card(s.name,s.refs.length+'型番','#'+encodeURIComponent(s.name))})}
+function photo(box,label,name){var f=el('figure',null,box),c=el('figcaption',label+'（読み込み中…）',f);
+ google.script.run.withSuccessHandler(function(u){if(!u){c.textContent=label+'（写真を読めません）';return}var i=document.createElement('img');i.src=u;i.alt=label;f.insertBefore(i,c);c.textContent=label}).withFailureHandler(function(){c.textContent=label+'（写真を読めません）'}).rolexPhoto(name)}
+function detail(head,row,parts,open){var d=el('details',null,$('m'));d.className='card';var s=el('summary',row[parts?0:1]||row[0],d);if(!parts)el('span',row[2]||'',s);
+ var made=false,build=function(){if(made||!d.open)return;made=true;var dl=el('dl',null,d),pics=[];
+  head.forEach(function(h,i){var v=row[i]||'';if(h==='画像ファイル名'||h==='写真ファイル名'){v.split('\n').forEach(function(line){var x=line.match(/^(?:(.*?)[:：]\s*)?(.+\.(?:jpe?g|png|webp))\s*$/i);if(x)pics.push([x[1]||'写真',x[2].trim()])});return}
+   if(h==='画像出典URL'||(parts&&i===0))return;el('dt',h,dl);el('dd',v,dl)});
+  pics.forEach(function(p){photo(d,p[0],p[1])});if(!pics.length)el('p','写真なし',d).className='note'};
+ d.addEventListener('toggle',build);if(open){d.open=true;build();setTimeout(function(){d.scrollIntoView()},50)}}
+function show(){seq++;var h=location.hash.slice(1).split('/').map(decodeURIComponent),name=h[0];
+ $('q').style.display=name?'none':'';$('back').textContent=name?'‹ 一覧':'‹ ホーム';$('back').href=name?'#':'./';$('ttl').textContent=name||'ROLEX図鑑';window.scrollTo(0,0);
+ if(!name){if(list)return home();$('m').textContent='読み込み中…';return call('rolexList',[],function(v){list=v;home()})}
+ var draw=function(v){$('m').textContent='';$('m').className='';if(!v){el('p','データがありません',$('m'));return}v.rows.forEach(function(r){detail(v.head,r,name==='部位の名前',h[1]&&r[1]===h[1])})};
+ if(cache[name])return draw(cache[name]);$('m').textContent='読み込み中…';$('m').className='note';call('rolexModel',[name],function(v){cache[name]=v;draw(v)})}
+$('q').addEventListener('input',function(){if(list)home()});window.addEventListener('hashchange',show);show();
+})();
+</script></body></html>
