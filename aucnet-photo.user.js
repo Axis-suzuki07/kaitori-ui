@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         オークネット相場 写真保存ボタン
-// @version      2.2
+// @version      2.3
 // @updateURL    https://axis-suzuki07.github.io/kaitori-ui/aucnet-photo.user.js
 // @downloadURL  https://axis-suzuki07.github.io/kaitori-ui/aucnet-photo.user.js
 // @match        https://e-auc.brand-auc.com/marketPriceItems*
@@ -17,7 +17,16 @@
     [/chanel/i, /マトラッセ|キャビア|ラムスキン/],
     [/fendi/i, /ズッカ|ズッキーノ|バゲット|マンマ/],
     [/dior/i, /トロッター|レディディオール|カナージュ/],
-    [/celine/i, /マカダム/]
+    [/celine/i, /マカダム/],
+    // 次点
+    [/balenciaga/i, /シティ|クラシック/],
+    [/loewe/i, /アマソナ|アナグラム/],
+    [/bottega/i, /イントレチャート/],
+    [/burberry/i, /ノ[ヴバ]ァ?チェック/],
+    [/ferragamo/i, /ガンチーニ|ヴァラ/],
+    [/saint\s*laurent/i, /カサンドラ|モノグラム/],
+    [/gucci/i, /ホースビット|グッチシマ/],
+    [/coach/i, /シグネチャー?/]
   ];
   const isTarget = (text) => {
     const t = text.normalize('NFKC');
