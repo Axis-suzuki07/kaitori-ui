@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         オークネット相場 写真保存ボタン
-// @version      2.1
+// @version      2.2
 // @updateURL    https://axis-suzuki07.github.io/kaitori-ui/aucnet-photo.user.js
 // @downloadURL  https://axis-suzuki07.github.io/kaitori-ui/aucnet-photo.user.js
 // @match        https://e-auc.brand-auc.com/marketPriceItems*
@@ -21,7 +21,7 @@
   ];
   const isTarget = (text) => {
     const t = text.normalize('NFKC');
-    return /バッグ|リュック/.test(t) && TARGETS.some(([brand, model]) => brand.test(t) && model.test(t));
+    return /バッグ|リュック/.test(t) && !/財布|ウォレット|キーケース|コインケース|カードケース/.test(t) && TARGETS.some(([brand, model]) => brand.test(t) && model.test(t));
   };
   const btn = document.createElement('button');
   const LABEL = '📷 対象モデルの写真を保存';
