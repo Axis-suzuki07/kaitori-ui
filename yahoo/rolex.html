@@ -30,7 +30,7 @@ function show(){seq++;var h=location.hash.slice(1).split('/').map(decodeURICompo
    if(!h[1])return ks.forEach(function(k){card(k,g[k].length+'種類','#'+encodeURIComponent(T)+'/'+encodeURIComponent(k))});
    return (g[h[1]]||[]).forEach(function(r){detail(v.head,r,false)})}
   if(name===B)return v.rows.forEach(function(r){if(!r.join(''))return;if(r[0]==='注意'||r[0]==='出典'){var c=el('div',null,$('m'));c.className='card';el('b',r[0],c);el('div',r.slice(1).filter(Boolean).join('\n'),c).className='txt';c.lastChild.style.wordBreak='break-all';return}detail(v.head,r,false,false,r[0]===r[1]?r[0]:r[0]+' '+r[1])});
-  v.rows.forEach(function(r){if(r.join(''))detail(v.head,r,name==='部位の名前'||name===W,h[1]&&r[1]===h[1])})};
+  (name==='部位の名前'||name===W?v.rows:v.rows.slice().reverse()).forEach(function(r){if(r.join(''))detail(v.head,r,name==='部位の名前'||name===W,h[1]&&r[1]===h[1])})};
  if(cache[name])return draw(cache[name]);$('m').textContent='読み込み中…';$('m').className='note';call('rolexModel',[name],function(v){cache[name]=v;draw(v)})}
 document.documentElement.style.setProperty('--top',document.querySelector('.top').offsetHeight+'px');
 $('q').addEventListener('input',function(){if(list)home()});window.addEventListener('hashchange',show);show();
