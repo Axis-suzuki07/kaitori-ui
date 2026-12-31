@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         オークネット相場 写真保存ボタン
-// @version      2.5
+// @version      2.6
 // @updateURL    https://axis-suzuki07.github.io/kaitori-ui/aucnet-photo.user.js
 // @downloadURL  https://axis-suzuki07.github.io/kaitori-ui/aucnet-photo.user.js
 // @match        https://e-auc.brand-auc.com/marketPriceItems*
@@ -121,5 +121,18 @@
     }
   }
   btn.onclick = run;
-  // テスト期間中は自動保存を止める（ピンクのボタンを押した時だけ保存）
+  // 「全件爆速抽出(CSV)」を押すと、抽出が終わってから写真も自動で取る（重ならないように「終了」の表示を待つ）
+  let waiting = null;
+  document.addEventListener('click', (e) => {
+    if (!(e.target.closest && e.target.closest('#auc_action_btn'))) return;
+    clearInterval(waiting);
+    let started = false, n = 0;
+    waiting = setInterval(() => {
+      const b = document.querySelector('#auc_action_btn');
+      const done = !!b && /終了/.test(b.textContent);
+      if (!done) started = true;
+      if (started && done) { clearInterval(waiting); setTimeout(run, 2000); }
+      if (++n > 1800) clearInterval(waiting); // 30分で打ち切り
+    }, 1000);
+  }, true);
 })();
