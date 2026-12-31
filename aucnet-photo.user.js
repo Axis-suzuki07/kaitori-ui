@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         オークネット相場 写真保存ボタン
-// @version      2.3
+// @version      2.4
 // @updateURL    https://axis-suzuki07.github.io/kaitori-ui/aucnet-photo.user.js
 // @downloadURL  https://axis-suzuki07.github.io/kaitori-ui/aucnet-photo.user.js
 // @match        https://e-auc.brand-auc.com/marketPriceItems*
@@ -89,6 +89,11 @@
   });
 
   // 確認の窓は出さず、ボタンを1回押すだけで最後まで進める（状況はピンクのボタンに表示）
+  // 一度保存した受付番号を覚えて、次からは保存しない（同じ写真が増えないように）
+  const DONE_KEY = 'aucnetPhotoDone';
+  const loadDone = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { return new Set(); } };
+  const storeDone = (set) => { try { localStorage.setItem(DONE_KEY, JSON.stringify([...set])); } catch (e) {} };
+
   let busy = false;
   const show = (t) => { btn.textContent = t; };
   async function run() {
@@ -99,14 +104,16 @@
     try {
       await turn('«');                       // 1ページ目へ
       do { grab(map); show(`確認中… 対象 ${map.size}件`); } while (await turn('>'));
-      const list = [...map.values()];
+      const done = loadDone();
+      const list = [...map.values()].filter(x => !done.has(x.no));
+      const skip = map.size - list.length;
       let ng = 0;
       for (let i = 0; i < list.length; i++) {
         show(`写真を保存中 ${i + 1}/${list.length}`);
-        if (!(await save(list[i]))) ng++;
+        if (await save(list[i])) { done.add(list[i].no); storeDone(done); } else ng++;
         await sleep(700);
       }
-      show(list.length ? `📷 完了：保存${list.length - ng}件 失敗${ng}件` : '📷 対象モデルはありません');
+      show(map.size ? `📷 完了：保存${list.length - ng}件 失敗${ng}件 保存済み${skip}件` : '📷 対象モデルはありません');
     } catch (e) {
       show(`📷 途中で停止（${map.size}件）：${e.message}`);
     } finally {
