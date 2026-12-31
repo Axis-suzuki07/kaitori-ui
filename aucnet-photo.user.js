@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         オークネット相場 写真保存ボタン
-// @version      2.4
+// @version      2.5
 // @updateURL    https://axis-suzuki07.github.io/kaitori-ui/aucnet-photo.user.js
 // @downloadURL  https://axis-suzuki07.github.io/kaitori-ui/aucnet-photo.user.js
 // @match        https://e-auc.brand-auc.com/marketPriceItems*
@@ -59,7 +59,7 @@
       const raw = yen[/\d{4}\/\d{2}\/\d{2}/.test(text) ? 0 : 1];
       const price = raw ? raw.replace(/[^\d]/g, '') : '';
       const rank = (text.normalize('NFKC').match(/^\s*([A-Z]{1,2})\s*\(/m) || [])[1] || 'X';
-      if (price && price !== '0') map.set(no[0], { no: no[0], price, rank, url: img.src });
+      if (price && price !== '0') map.set(no[0], { no: no[0], price, rank, url: img.src.replace('/brand_img/5/', '/brand_img/9/') }); // 一覧の小さい写真(80x60)ではなく大きい写真
     }
   }
 
@@ -90,7 +90,7 @@
 
   // 確認の窓は出さず、ボタンを1回押すだけで最後まで進める（状況はピンクのボタンに表示）
   // 一度保存した受付番号を覚えて、次からは保存しない（同じ写真が増えないように）
-  const DONE_KEY = 'aucnetPhotoDone';
+  const DONE_KEY = 'aucnetPhotoDone2';
   const loadDone = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { return new Set(); } };
   const storeDone = (set) => { try { localStorage.setItem(DONE_KEY, JSON.stringify([...set])); } catch (e) {} };
 
@@ -121,9 +121,5 @@
     }
   }
   btn.onclick = run;
-
-  // 「全件爆速抽出(CSV)」を押すと、続けて写真も取る
-  document.addEventListener('click', (e) => {
-    if (e.target.closest && e.target.closest('#auc_action_btn')) setTimeout(run, 5000);
-  }, true);
+  // テスト期間中は自動保存を止める（ピンクのボタンを押した時だけ保存）
 })();
