@@ -4,7 +4,7 @@
 <div class="top"><a href="./" id="back">‹ ホーム</a><b id="ttl">ロレックス</b></div><div class="wrap"><input id="q" type="search" placeholder="型番で探す（例：16610）"><div id="m" class="note">読み込み中…</div></div>
 <script>
 (function(){
-var T='種類の図鑑',W='保証書',OTHER=['オメガ','カルティエ','G-SHOCK'],B=new URLSearchParams(location.search).get('b'),$=function(i){return document.getElementById(i)},list=null,cache={},seq=0;
+var T='種類の図鑑',W='保証書',OTHER=['オメガ','カルティエ','G-SHOCK','ブルガリ','ロンジン'],B=new URLSearchParams(location.search).get('b'),$=function(i){return document.getElementById(i)},list=null,cache={},seq=0;
 function el(t,x,p){var e=document.createElement(t);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
 function call(fn,args,ok){var s=seq;var r=google.script.run.withSuccessHandler(function(v){if(s===seq)ok(v)}).withFailureHandler(function(e){if(s===seq)$('m').textContent='読み込めません：'+((e&&e.message)||'')});r[fn].apply(null,args)}
 function card(title,sub,hash){var a=el('a',null,$('m'));a.className='card';a.href=hash;el('b',title,a);if(sub){el('div',sub,a).className='note'}}
