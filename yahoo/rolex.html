@@ -16,7 +16,7 @@ function home(){var q=$('q').value.trim().toUpperCase();$('m').textContent='';$(
  list.forEach(function(s){if(s.name!==T&&s.name!==W&&OTHER.indexOf(s.name)<0)card(s.name,s.refs.length+'型番','#'+encodeURIComponent(s.name))})}
 function photo(box,label,name){var f=el('figure',null,box),c=el('figcaption',label+'（読み込み中…）',f);
  google.script.run.withSuccessHandler(function(u){if(!u){c.textContent=label+'（写真を読めません）';return}var i=document.createElement('img');i.src=u;i.alt=label;f.insertBefore(i,c);c.textContent=label}).withFailureHandler(function(){c.textContent=label+'（写真を読めません）'}).rolexPhoto(name)}
-function detail(head,row,parts,open){var d=el('details',null,$('m'));d.className='card';var s=el('summary',row[parts?0:1]||row[0],d);var nick=row[head.indexOf('通称・別名')];if(nick&&head.indexOf('通称・別名')>=0)el('span','通称：'+nick,s).style.cssText='color:#9a5b12;font-weight:700';if(!parts)el('span',row[2]||'',s);
+function detail(head,row,parts,open,title){var d=el('details',null,$('m'));d.className='card';var s=el('summary',title||row[parts?0:1]||row[0],d);var nick=row[head.indexOf('通称・別名')];if(nick&&head.indexOf('通称・別名')>=0)el('span','通称：'+nick,s).style.cssText='color:#9a5b12;font-weight:700';if(!parts)el('span',row[2]||'',s);
  var made=false,build=function(){if(made||!d.open)return;made=true;var dl=el('dl',null,d),pics=[];
   var box=el('div',null,d);box.className='pics';d.insertBefore(box,dl);
   head.forEach(function(h,i){var v=row[i]||'';if(h==='画像ファイル名'||h==='写真ファイル名'){v.split('\n').forEach(function(line){var x=line.match(/^(?:(.*?)[:：]\s*)?(.+\.(?:jpe?g|png|webp))\s*$/i);if(x)pics.push([x[1]||'写真',x[2].trim()])});return}
@@ -29,7 +29,7 @@ function show(){seq++;var h=location.hash.slice(1).split('/').map(decodeURICompo
  var draw=function(v){$('m').textContent='';$('m').className='';if(!v){el('p','データがありません',$('m'));return}if(name===T){var g={},ks=[];v.rows.forEach(function(r){if(!g[r[0]]){g[r[0]]=[];ks.push(r[0])}g[r[0]].push(r)});
    if(!h[1])return ks.forEach(function(k){card(k,g[k].length+'種類','#'+encodeURIComponent(T)+'/'+encodeURIComponent(k))});
    return (g[h[1]]||[]).forEach(function(r){detail(v.head,r,false)})}
-  if(name===B)return v.rows.forEach(function(r){if(!r.join(''))return;if(r[0]==='注意'||r[0]==='出典'){var c=el('div',null,$('m'));c.className='card';el('b',r[0],c);el('div',r.slice(1).filter(Boolean).join('\n'),c).className='txt';c.lastChild.style.wordBreak='break-all';return}var x=r.slice();x[1]=r[0]+' '+r[1];detail(v.head,x,false)});
+  if(name===B)return v.rows.forEach(function(r){if(!r.join(''))return;if(r[0]==='注意'||r[0]==='出典'){var c=el('div',null,$('m'));c.className='card';el('b',r[0],c);el('div',r.slice(1).filter(Boolean).join('\n'),c).className='txt';c.lastChild.style.wordBreak='break-all';return}detail(v.head,r,false,false,r[0]===r[1]?r[0]:r[0]+' '+r[1])});
   v.rows.forEach(function(r){if(r.join(''))detail(v.head,r,name==='部位の名前'||name===W,h[1]&&r[1]===h[1])})};
  if(cache[name])return draw(cache[name]);$('m').textContent='読み込み中…';$('m').className='note';call('rolexModel',[name],function(v){cache[name]=v;draw(v)})}
 document.documentElement.style.setProperty('--top',document.querySelector('.top').offsetHeight+'px');
