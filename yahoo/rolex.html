@@ -24,11 +24,14 @@ function detail(head,row,parts,open,title){var d=el('details',null,$('m'));d.cla
   pics.forEach(function(p){photo(box,p[0],p[1])});if(!pics.length){box.remove();el('p','写真なし',d).className='note'}};
  d.addEventListener('toggle',build);if(open){d.open=true;build();setTimeout(function(){d.scrollIntoView()},50)}}
 function show(){seq++;var h=location.hash.slice(1).split('/').map(decodeURIComponent),name=OTHER.indexOf(B)>=0?B:h[0];
- $('q').style.display=name?'none':'';var sub=name===T&&h[1];$('back').textContent=sub?'‹ 種類':name&&name!==B?'‹ 一覧':'‹ 時計図鑑';$('back').href=sub?'#'+encodeURIComponent(T):name&&name!==B?'#':'watch.html';$('ttl').textContent=sub||(name===T?'種類で学ぶ':name)||'ロレックス';window.scrollTo(0,0);
+ $('q').style.display=name?'none':'';var P='部位の名前',sub=(name===T||name===P)&&h[1];$('back').textContent=sub?(name===P?'‹ 部位':'‹ 種類'):name&&name!==B?'‹ 一覧':'‹ 時計図鑑';$('back').href=sub?'#'+encodeURIComponent(name):name&&name!==B?'#':'watch.html';$('ttl').textContent=sub||(name===T?'種類で学ぶ':name)||'ロレックス';window.scrollTo(0,0);
  if(!name){if(list)return home();$('m').textContent='読み込み中…';return call('rolexList',[],function(v){list=v.filter(function(s){return OTHER.indexOf(s.name)<0});home()})}
  var draw=function(v){$('m').textContent='';$('m').className='';if(!v){el('p','データがありません',$('m'));return}if(name===T){var g={},ks=[];v.rows.forEach(function(r){if(!g[r[0]]){g[r[0]]=[];ks.push(r[0])}g[r[0]].push(r)});
    if(!h[1])return ks.forEach(function(k){card(k,g[k].length+'種類','#'+encodeURIComponent(T)+'/'+encodeURIComponent(k))});
    return (g[h[1]]||[]).forEach(function(r){detail(v.head,r,false)})}
+  if(name===P){var G={},K=[];v.rows.forEach(function(r){if(!r[0])return;var x=r[0].match(/^(.*)（([^（）]+)）$/),k=x?x[2]:'基本（サブマリーナーの例）';if(!G[k]){G[k]=[];K.push(k)}G[k].push([x?x[1]:r[0],r])});
+   if(!h[1])return K.forEach(function(k){card(k,G[k].map(function(a){return a[0]}).join('・'),'#'+encodeURIComponent(P)+'/'+encodeURIComponent(k))});
+   return (G[h[1]]||[]).forEach(function(a){detail(v.head,a[1],true,false,a[0])})}
   if(name===B)return v.rows.forEach(function(r){if(!r.join(''))return;if(r[0]==='注意'||r[0]==='出典'){var c=el('div',null,$('m'));c.className='card';el('b',r[0],c);el('div',r.slice(1).filter(Boolean).join('\n'),c).className='txt';c.lastChild.style.wordBreak='break-all';return}detail(v.head,r,false,false,r[0]===r[1]?r[0]:r[0]+' '+r[1])});
   (name==='部位の名前'||name===W?v.rows:v.rows.slice().reverse()).forEach(function(r){if(r.join(''))detail(v.head,r,name==='部位の名前'||name===W,h[1]&&r[1]===h[1])})};
  if(cache[name])return draw(cache[name]);$('m').textContent='読み込み中…';$('m').className='note';call('rolexModel',[name],function(v){cache[name]=v;draw(v)})}
