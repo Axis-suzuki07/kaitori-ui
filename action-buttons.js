@@ -922,6 +922,7 @@
   }
 
   function scan() {
+    try { memoFrames(); } catch (e) {}
     lowerTopBar();
     ensureAiRed();
     if (scanning) return;
@@ -935,7 +936,6 @@
       hideStrayButtons();
       collapseEmptyBlocks();
       cleanupTopBar();
-      memoFrames();
       brandPicker();
     } finally {
       scanning = false;
