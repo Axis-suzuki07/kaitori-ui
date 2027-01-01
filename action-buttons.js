@@ -819,6 +819,18 @@
         if (info.striped || info.color) { outer = node; outerInfo = info; }
       });
       if (!outer) return;
+      // 内側の赤枠＝偽物、青枠＝本物。その意味を消す前に読み取る
+      var innerRed = false;
+      chain.forEach(function (node) {
+        if (node === outer) return;
+        var cs = getComputedStyle(node);
+        var vals = [cs.borderTopColor, cs.outlineColor, cs.backgroundColor, cs.boxShadow].join(' ');
+        var mm = vals.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g) || [];
+        mm.forEach(function (v) {
+          var c = v.match(/(\d+),\s*(\d+),\s*(\d+)/);
+          if (c && +c[1] > 150 && +c[2] < 110 && +c[3] < 110) innerRed = true;
+        });
+      });
       var label = '';
       chain.forEach(function (node) {
         var t = norm(node.textContent);
@@ -827,13 +839,18 @@
       var name = [img.getAttribute('alt'), img.getAttribute('title'), img.getAttribute('data-name')].join(' ');
       var kind = 'o';
       if (outerInfo.striped || name.indexOf('本物偽物比較') >= 0 || label.indexOf('本物偽物比較') >= 0 || /^比較/.test(label)) kind = 'cmp';
-      else if (outerInfo.color === 'red' || name.indexOf('偽物') >= 0 || /[:：]偽物/.test(label)) kind = 'x';
+      else if (innerRed || outerInfo.color === 'red' || name.indexOf('偽物') >= 0 || /[:：]偽物/.test(label)) kind = 'x';
       // 内側の青枠など、外枠より内側の枠は全部消す
       var node = img;
       while (node && node !== outer) {
         node.style.setProperty('border', '0', 'important');
         node.style.setProperty('outline', '0', 'important');
         node.style.setProperty('box-shadow', 'none', 'important');
+        node.style.setProperty('background-image', 'none', 'important');
+        if (node !== img) {
+          node.style.setProperty('background-color', 'transparent', 'important');
+          node.style.setProperty('padding', '0', 'important');
+        }
         node = node.parentElement;
       }
       outer.style.setProperty('border', '5px solid #15803d', 'important');
@@ -842,6 +859,13 @@
       outer.style.setProperty('outline', '0', 'important');
       outer.style.setProperty('box-shadow', 'none', 'important');
       if (outerInfo.striped) outer.style.setProperty('padding', '0', 'important');
+      outer.classList.add('kaitori-frame-one');
+      if (!document.getElementById('kaitori-frame-one-style')) {
+        var fst = document.createElement('style');
+        fst.id = 'kaitori-frame-one-style';
+        fst.textContent = '.kaitori-frame-one::before,.kaitori-frame-one::after{border:0!important;outline:0!important;box-shadow:none!important;background:none!important}.kaitori-frame-one img{border:0!important;outline:0!important;box-shadow:none!important}';
+        (document.head || document.documentElement).appendChild(fst);
+      }
       if (getComputedStyle(outer).position === 'static') outer.style.position = 'relative';
       if ((kind === 'x' || kind === 'cmp') && !outer.querySelector(':scope > .kaitori-frame-label')) {
         var lab = document.createElement('span');
