@@ -829,7 +829,7 @@
     if (!document.getElementById('kaitori-frame-force-style')) {
       var fst2 = document.createElement('style');
       fst2.id = 'kaitori-frame-force-style';
-      fst2.textContent = 'img{border-color:#15803d!important;outline-color:#15803d!important}';
+      fst2.textContent = 'img{border-color:#2563eb!important;outline-color:#2563eb!important}';
       (document.head || document.documentElement).appendChild(fst2);
     }
     if (!document.getElementById('kaitori-memo-panel-style')) {
@@ -846,7 +846,7 @@
       if (!info.color && !info.striped) return;
       var t = norm(el.parentElement ? el.parentElement.textContent : '');
       var kind = info.striped || /本物偽物比較/.test(t) ? 'cmp' : (info.color === 'red' || /[:：]偽物/.test(t) ? 'x' : 'o');
-      el.style.setProperty('border', '5px solid #15803d', 'important');
+      el.style.setProperty('border', '5px solid #2563eb', 'important');
       el.style.setProperty('outline', '0', 'important');
       el.style.setProperty('box-shadow', 'none', 'important');
       if (cs.position === 'static') el.style.position = 'relative';
@@ -876,12 +876,15 @@
         // 画像の縁を切り取って青・赤枠を隠し、緑枠1本と表示を付ける
         var cap = '';
         chain.forEach(function (node) { var t = norm(node.textContent); if (t && t.length < 120) cap = t; });
+        var anc = img.parentElement, hops = 0;
+        while (anc && hops < 4) { var at = norm(anc.textContent); if (at && at.length < 200 && /本物|偽物|比較|Real|Fake/.test(at)) cap = at; anc = anc.parentElement; hops++; }
         var nm = [img.getAttribute('alt'), img.getAttribute('title'), img.getAttribute('data-name')].join(' ');
         if (/本物|偽物|比較|Real|Fake/.test(cap) || /本物|偽物|比較/.test(nm)) {
           var kind2 = /本物偽物比較|Real|Fake/.test(cap + nm) || /^比較/.test(cap) ? 'cmp' : (/[:：]偽物/.test(cap) || (/偽物/.test(nm) && !/本物(参考)?\d*$/.test(nm.replace(/\.(jpe?g|png)$/i, ''))) ? 'x' : 'o');
+          if (kind2 === 'o') { img.style.removeProperty('clip-path'); return; }
           img.style.setProperty('clip-path', 'inset(7%)', 'important');
           img.style.setProperty('border', '0', 'important');
-          if (img.parentElement) img.parentElement.style.setProperty('border', '5px solid #15803d', 'important');
+          if (img.parentElement) img.parentElement.style.setProperty('border', '5px solid #2563eb', 'important');
           img.style.setProperty('outline', '0', 'important');
           img.style.setProperty('box-shadow', 'none', 'important');
           if ((kind2 === 'x' || kind2 === 'cmp') && img.parentElement && !img.parentElement.querySelector(':scope > .kaitori-frame-label')) {
@@ -907,7 +910,7 @@
         var isRed = ir > 150 && ig < 110 && ib < 110;
         var isBlue = ib > 150 && ir < 110;
         if (!isRed && !isBlue) return;
-        img.style.setProperty('border', '5px solid #15803d', 'important');
+        img.style.setProperty('border', '5px solid #2563eb', 'important');
         img.style.setProperty('outline', '0', 'important');
         img.style.setProperty('box-shadow', 'none', 'important');
         if (isRed && img.parentElement && !img.parentElement.querySelector(':scope > .kaitori-frame-label')) {
@@ -954,7 +957,7 @@
         }
         node = node.parentElement;
       }
-      outer.style.setProperty('border', '5px solid #15803d', 'important');
+      outer.style.setProperty('border', '5px solid #2563eb', 'important');
       outer.style.setProperty('border-image', 'none', 'important');
       outer.style.setProperty('background-image', 'none', 'important');
       outer.style.setProperty('outline', '0', 'important');
