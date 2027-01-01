@@ -797,7 +797,7 @@
     var m = String(cs.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
     var w = parseFloat(cs.borderTopWidth) || 0;
     var color = '';
-    if (m && w >= 2 && cs.borderTopStyle !== 'none') {
+    if (m && w >= 1 && cs.borderTopStyle !== 'none') {
       var r = +m[1], g = +m[2], b = +m[3];
       if (r > 150 && g < 110 && b < 110) color = 'red';
       else if (g > 90 && r < 130 && b < 160) color = 'green';
@@ -837,7 +837,7 @@
         var ics = document.defaultView.getComputedStyle(img);
         var im = String(ics.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
         var iw = parseFloat(ics.borderTopWidth) || 0;
-        if (!im || iw < 2) return;
+        if (!im || iw < 1) return;
         var ir = +im[1], ig = +im[2], ib = +im[3];
         var isRed = ir > 150 && ig < 110 && ib < 110;
         var isBlue = ib > 150 && ir < 110;
@@ -914,10 +914,21 @@
   }
 
   function memoFrames() {
-    memoFramesIn(document);
+    var seen = [];
+    function walk(doc, depth) {
+      if (!doc || depth > 4 || seen.indexOf(doc) >= 0) return;
+      seen.push(doc);
+      try { memoFramesIn(doc); } catch (e) {}
+      try {
+        doc.querySelectorAll('iframe').forEach(function (f) {
+          try { walk(f.contentDocument, depth + 1); } catch (e) {}
+        });
+      } catch (e) {}
+    }
+    walk(document, 0);
     try {
       var pd = window.parent && window.parent !== window ? window.parent.document : null;
-      if (pd && pd !== document) memoFramesIn(pd);
+      if (pd && pd !== document) walk(pd, 0);
     } catch (e) {}
   }
 
