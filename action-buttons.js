@@ -804,7 +804,7 @@
     }
     return { striped: striped, color: color, width: w };
   }
-  function memoFrames() {
+  function memoFramesIn(document) {
     // 参考写真パネル（検索欄「例：リベット」）内の写真は、内側の枠をCSSでも消す
     document.querySelectorAll('input').forEach(function (inp) {
       if (String(inp.placeholder || '').indexOf('リベット') < 0) return;
@@ -831,12 +831,34 @@
         var info = frameInfo(node);
         if (info.striped || info.color) { outer = node; outerInfo = info; }
       });
-      if (!outer) return;
+      if (!outer) {
+        // 拡大表示など、写真自体に赤・青枠が付いている場合も緑1本にする
+        var ics = document.defaultView.getComputedStyle(img);
+        var im = String(ics.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        var iw = parseFloat(ics.borderTopWidth) || 0;
+        if (!im || iw < 2) return;
+        var ir = +im[1], ig = +im[2], ib = +im[3];
+        var isRed = ir > 150 && ig < 110 && ib < 110;
+        var isBlue = ib > 150 && ir < 110;
+        if (!isRed && !isBlue) return;
+        img.style.setProperty('border', '5px solid #15803d', 'important');
+        img.style.setProperty('outline', '0', 'important');
+        img.style.setProperty('box-shadow', 'none', 'important');
+        if (isRed && img.parentElement && !img.parentElement.querySelector(':scope > .kaitori-frame-label')) {
+          if (document.defaultView.getComputedStyle(img.parentElement).position === 'static') img.parentElement.style.position = 'relative';
+          var flab = document.createElement('span');
+          flab.className = 'kaitori-frame-label';
+          flab.textContent = '偽';
+          flab.style.cssText = 'position:absolute;top:4px;left:4px;z-index:5;background:#dc2626;color:#fff;font-size:12px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;pointer-events:none';
+          img.parentElement.appendChild(flab);
+        }
+        return;
+      }
       // 内側の赤枠＝偽物、青枠＝本物。その意味を消す前に読み取る
       var innerRed = false;
       chain.forEach(function (node) {
         if (node === outer) return;
-        var cs = getComputedStyle(node);
+        var cs = document.defaultView.getComputedStyle(node);
         var vals = [cs.borderTopColor, cs.outlineColor, cs.backgroundColor, cs.boxShadow].join(' ');
         var mm = vals.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g) || [];
         mm.forEach(function (v) {
@@ -879,7 +901,7 @@
         fst.textContent = '.kaitori-frame-one::before,.kaitori-frame-one::after{border:0!important;outline:0!important;box-shadow:none!important;background:none!important}.kaitori-frame-one img{border:0!important;outline:0!important;box-shadow:none!important}';
         (document.head || document.documentElement).appendChild(fst);
       }
-      if (getComputedStyle(outer).position === 'static') outer.style.position = 'relative';
+      if (document.defaultView.getComputedStyle(outer).position === 'static') outer.style.position = 'relative';
       if ((kind === 'x' || kind === 'cmp') && !outer.querySelector(':scope > .kaitori-frame-label')) {
         var lab = document.createElement('span');
         lab.className = 'kaitori-frame-label';
@@ -888,6 +910,14 @@
         outer.appendChild(lab);
       }
     });
+  }
+
+  function memoFrames() {
+    memoFramesIn(document);
+    try {
+      var pd = window.parent && window.parent !== window ? window.parent.document : null;
+      if (pd && pd !== document) memoFramesIn(pd);
+    } catch (e) {}
   }
 
   function scan() {
