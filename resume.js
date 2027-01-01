@@ -22,3 +22,12 @@
   addEventListener('pagehide',save);
   document.addEventListener('visibilitychange',save);
 })();
+
+// 端末に古いホーム画面が残っていたら、一度だけ取り直す
+document.addEventListener('DOMContentLoaded',function(){
+  try{
+    if(!document.querySelector('a.h[href="watch.html"]')||sessionStorage.getItem('homeRefreshed'))return;
+    sessionStorage.setItem('homeRefreshed','1');
+    fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){if(r.ok)location.reload()}).catch(function(){});
+  }catch(e){}
+});
