@@ -796,6 +796,10 @@
     var striped = /gradient/.test(bg) && /(220|239|185|153|255),\s*(38|68|28|27|0)/.test(bg);
     var m = String(cs.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
     var w = parseFloat(cs.borderTopWidth) || 0;
+    if ((!m || w < 1) && cs.boxShadow && cs.boxShadow !== 'none') {
+      var sm = String(cs.boxShadow).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (sm) { m = sm; w = 2; }
+    }
     var color = '';
     if (m && w >= 1 && cs.borderTopStyle !== 'none') {
       var r = +m[1], g = +m[2], b = +m[3];
@@ -819,6 +823,26 @@
       mst.textContent = '.kaitori-memo-panel img{border:0!important;outline:0!important;box-shadow:none!important}';
       (document.head || document.documentElement).appendChild(mst);
     }
+    document.querySelectorAll('div,span,a,figure').forEach(function (el) {
+      if (el.querySelector('img')) return;
+      var cs = document.defaultView.getComputedStyle(el);
+      if (!/url\(/.test(String(cs.backgroundImage || ''))) return;
+      var info = frameInfo(el);
+      if (!info.color && !info.striped) return;
+      var t = norm(el.parentElement ? el.parentElement.textContent : '');
+      var kind = info.striped || /本物偽物比較/.test(t) ? 'cmp' : (info.color === 'red' || /[:：]偽物/.test(t) ? 'x' : 'o');
+      el.style.setProperty('border', '5px solid #15803d', 'important');
+      el.style.setProperty('outline', '0', 'important');
+      el.style.setProperty('box-shadow', 'none', 'important');
+      if (cs.position === 'static') el.style.position = 'relative';
+      if ((kind === 'x' || kind === 'cmp') && !el.querySelector(':scope > .kaitori-frame-label')) {
+        var lab = document.createElement('span');
+        lab.className = 'kaitori-frame-label';
+        lab.textContent = kind === 'x' ? '偽' : '比較';
+        lab.style.cssText = 'position:absolute;top:4px;left:4px;z-index:5;background:#dc2626;color:#fff;font-size:12px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;pointer-events:none';
+        el.appendChild(lab);
+      }
+    });
     document.querySelectorAll('img').forEach(function (img) {
       // 写真1枚だけを含む入れ物を上へたどる（隣の写真の見出しを拾わないため）
       var chain = [img], el = img.parentElement;
