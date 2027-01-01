@@ -877,10 +877,11 @@
         var cap = '';
         chain.forEach(function (node) { var t = norm(node.textContent); if (t && t.length < 120) cap = t; });
         var nm = [img.getAttribute('alt'), img.getAttribute('title'), img.getAttribute('data-name')].join(' ');
-        if (/本物|偽物|比較/.test(cap) || /本物|偽物|比較/.test(nm)) {
-          var kind2 = /本物偽物比較/.test(cap + nm) || /^比較/.test(cap) ? 'cmp' : (/[:：]偽物/.test(cap) || (/偽物/.test(nm) && !/本物(参考)?\d*$/.test(nm.replace(/\.(jpe?g|png)$/i, ''))) ? 'x' : 'o');
-          img.style.setProperty('clip-path', 'inset(2.5%)', 'important');
-          img.style.setProperty('border', '5px solid #15803d', 'important');
+        if (/本物|偽物|比較|Real|Fake/.test(cap) || /本物|偽物|比較/.test(nm)) {
+          var kind2 = /本物偽物比較|Real|Fake/.test(cap + nm) || /^比較/.test(cap) ? 'cmp' : (/[:：]偽物/.test(cap) || (/偽物/.test(nm) && !/本物(参考)?\d*$/.test(nm.replace(/\.(jpe?g|png)$/i, ''))) ? 'x' : 'o');
+          img.style.setProperty('clip-path', 'inset(7%)', 'important');
+          img.style.setProperty('border', '0', 'important');
+          if (img.parentElement) img.parentElement.style.setProperty('border', '5px solid #15803d', 'important');
           img.style.setProperty('outline', '0', 'important');
           img.style.setProperty('box-shadow', 'none', 'important');
           if ((kind2 === 'x' || kind2 === 'cmp') && img.parentElement && !img.parentElement.querySelector(':scope > .kaitori-frame-label')) {
