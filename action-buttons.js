@@ -786,6 +786,79 @@
     if (btn.textContent !== label) btn.textContent = label;
   }
 
+
+  // 「判」の参考写真一覧：枠は緑1本だけにし、偽物は「偽」、比較は「比較」を左上に付ける
+  function frameKind(img, card) {
+    var t = [img.getAttribute('alt'), img.getAttribute('title'), img.getAttribute('data-name')].join(' ');
+    if (t.indexOf('本物偽物比較') >= 0) return 'cmp';
+    if (t.indexOf('偽物') >= 0) return 'x';
+    var el = img;
+    while (el && el !== card) {
+      var cs = getComputedStyle(el);
+      var bi = cs.borderImageSource || '';
+      if (bi && bi !== 'none' && /gradient/.test(bi)) return 'cmp';
+      var m = String(cs.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      var w = parseFloat(cs.borderTopWidth) || 0;
+      if (m && w >= 3) {
+        var r = +m[1], g = +m[2], b = +m[3];
+        if (r > 150 && g < 110 && b < 110) return 'x';
+        if (g > 90 && r < 110) return 'o';
+      }
+      el = el.parentElement;
+    }
+    return 'o';
+  }
+  function memoFrames() {
+    var btns = [];
+    document.querySelectorAll('button,a,[role="button"]').forEach(function (b) {
+      if (norm(b.textContent).indexOf('このメモごと削除') >= 0) btns.push(b);
+    });
+    btns.forEach(function (btn) {
+      var card = btn.parentElement;
+      while (card && card.parentElement && card.parentElement !== document.body) {
+        var n = 0;
+        card.parentElement.querySelectorAll('button,a,[role="button"]').forEach(function (b) {
+          if (norm(b.textContent).indexOf('このメモごと削除') >= 0) n++;
+        });
+        if (n > 1) break;
+        card = card.parentElement;
+      }
+      if (!card) return;
+      card.querySelectorAll('img').forEach(function (img) {
+        if (img.getAttribute('data-kaitori-frame')) return;
+        var kind = frameKind(img, card);
+        img.setAttribute('data-kaitori-frame', kind);
+        var outer = null, el = img;
+        while (el && el !== card) {
+          var cs = getComputedStyle(el);
+          if ((parseFloat(cs.borderTopWidth) || 0) >= 3 && cs.borderTopStyle !== 'none') outer = el;
+          el = el.parentElement;
+        }
+        if (!outer) outer = img.parentElement;
+        el = img;
+        while (el && el !== outer) {
+          el.style.setProperty('border', '0', 'important');
+          el.style.setProperty('outline', '0', 'important');
+          el.style.setProperty('box-shadow', 'none', 'important');
+          el = el.parentElement;
+        }
+        if (outer) {
+          outer.style.setProperty('border', '5px solid #15803d', 'important');
+          outer.style.setProperty('border-image', 'none', 'important');
+          outer.style.setProperty('outline', '0', 'important');
+          outer.style.setProperty('box-shadow', 'none', 'important');
+          if (getComputedStyle(outer).position === 'static') outer.style.position = 'relative';
+          if (kind === 'x' || kind === 'cmp') {
+            var lab = document.createElement('span');
+            lab.textContent = kind === 'x' ? '偽' : '比較';
+            lab.style.cssText = 'position:absolute;top:4px;left:4px;z-index:5;background:#dc2626;color:#fff;font-size:12px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;pointer-events:none';
+            outer.appendChild(lab);
+          }
+        }
+      });
+    });
+  }
+
   function scan() {
     lowerTopBar();
     ensureAiRed();
@@ -801,6 +874,7 @@
       collapseEmptyBlocks();
       cleanupTopBar();
       brandPicker();
+      memoFrames();
     } finally {
       scanning = false;
     }
