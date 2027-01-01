@@ -943,7 +943,7 @@
 
 // 商品名の表示から省く言葉（追加分）。表示だけで、保存データは変えない
 (function () {
-  var WORDS = /[【\[（(《『≪]?\s*(?:ほぼ|超|極)?未使用品\s*[】\]）)》』≫]?[！!]*/g;
+  var WORDS = /[【\[（(《『≪]?\s*(?:(?:ほぼ|超|極)?未使用品|新同(?:様)?品?)\s*[】\]）)》』≫]?[！!]*/g;
   function wrap() {
     var base = window.cleanT;
     if (typeof base !== 'function' || base.__noWords) return;
