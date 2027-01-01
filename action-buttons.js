@@ -800,6 +800,10 @@
       var om = String(cs.outlineColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
       if (om) { m = om; w = parseFloat(cs.outlineWidth) || 2; }
     }
+    if (!m || w < 1) {
+      var bm = String(cs.backgroundColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+      if (bm && (bm[4] === undefined || +bm[4] > 0)) { m = bm; w = 2; }
+    }
     if ((!m || w < 1) && cs.boxShadow && cs.boxShadow !== 'none') {
       var sm = String(cs.boxShadow).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
       if (sm) { m = sm; w = 2; }
