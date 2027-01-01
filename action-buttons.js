@@ -805,6 +805,19 @@
     return { striped: striped, color: color, width: w };
   }
   function memoFrames() {
+    // 参考写真パネル（検索欄「例：リベット」）内の写真は、内側の枠をCSSでも消す
+    document.querySelectorAll('input').forEach(function (inp) {
+      if (String(inp.placeholder || '').indexOf('リベット') < 0) return;
+      var panel = inp.parentElement;
+      while (panel && panel.parentElement && panel.querySelectorAll('img').length < 2) panel = panel.parentElement;
+      if (panel) panel.classList.add('kaitori-memo-panel');
+    });
+    if (!document.getElementById('kaitori-memo-panel-style')) {
+      var mst = document.createElement('style');
+      mst.id = 'kaitori-memo-panel-style';
+      mst.textContent = '.kaitori-memo-panel img{border:0!important;outline:0!important;box-shadow:none!important}';
+      (document.head || document.documentElement).appendChild(mst);
+    }
     document.querySelectorAll('img').forEach(function (img) {
       // 写真1枚だけを含む入れ物を上へたどる（隣の写真の見出しを拾わないため）
       var chain = [img], el = img.parentElement;
@@ -891,8 +904,8 @@
       hideStrayButtons();
       collapseEmptyBlocks();
       cleanupTopBar();
-      brandPicker();
       memoFrames();
+      brandPicker();
     } finally {
       scanning = false;
     }
