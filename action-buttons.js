@@ -788,74 +788,68 @@
 
 
   // 「判」の参考写真一覧：枠は緑1本だけにし、偽物は「偽」、比較は「比較」を左上に付ける
-  function frameKind(img, card) {
-    var t = [img.getAttribute('alt'), img.getAttribute('title'), img.getAttribute('data-name')].join(' ');
-    if (t.indexOf('本物偽物比較') >= 0) return 'cmp';
-    if (t.indexOf('偽物') >= 0) return 'x';
-    var el = img;
-    while (el && el !== card) {
-      var cs = getComputedStyle(el);
-      var bi = cs.borderImageSource || '';
-      if (bi && bi !== 'none' && /gradient/.test(bi)) return 'cmp';
-      var m = String(cs.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      var w = parseFloat(cs.borderTopWidth) || 0;
-      if (m && w >= 3) {
-        var r = +m[1], g = +m[2], b = +m[3];
-        if (r > 150 && g < 110 && b < 110) return 'x';
-        if (g > 90 && r < 110) return 'o';
-      }
-      el = el.parentElement;
+  // 画面は「このメモごと削除」のあるメモ一覧とは限らない（商品画面内の参考写真一覧もある）ため、
+  // 緑・赤・赤緑しまの外枠を持つ写真そのものを探して直す
+  function frameInfo(el) {
+    var cs = getComputedStyle(el);
+    var bg = String(cs.backgroundImage || '') + ' ' + String(cs.borderImageSource || '');
+    var striped = /gradient/.test(bg) && /(220|239|185|153|255),\s*(38|68|28|27|0)/.test(bg);
+    var m = String(cs.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    var w = parseFloat(cs.borderTopWidth) || 0;
+    var color = '';
+    if (m && w >= 3 && cs.borderTopStyle !== 'none') {
+      var r = +m[1], g = +m[2], b = +m[3];
+      if (r > 150 && g < 110 && b < 110) color = 'red';
+      else if (g > 90 && r < 130 && b < 160) color = 'green';
     }
-    return 'o';
+    return { striped: striped, color: color, width: w };
   }
   function memoFrames() {
-    var btns = [];
-    document.querySelectorAll('button,a,[role="button"]').forEach(function (b) {
-      if (norm(b.textContent).indexOf('このメモごと削除') >= 0) btns.push(b);
-    });
-    btns.forEach(function (btn) {
-      var card = btn.parentElement;
-      while (card && card.parentElement && card.parentElement !== document.body) {
-        var n = 0;
-        card.parentElement.querySelectorAll('button,a,[role="button"]').forEach(function (b) {
-          if (norm(b.textContent).indexOf('このメモごと削除') >= 0) n++;
-        });
-        if (n > 1) break;
-        card = card.parentElement;
+    document.querySelectorAll('img').forEach(function (img) {
+      // 写真1枚だけを含む入れ物を上へたどる（隣の写真の見出しを拾わないため）
+      var chain = [img], el = img.parentElement;
+      while (el && el !== document.body && chain.length < 7 && el.querySelectorAll('img').length === 1) {
+        chain.push(el);
+        el = el.parentElement;
       }
-      if (!card) return;
-      card.querySelectorAll('img').forEach(function (img) {
-        if (img.getAttribute('data-kaitori-frame')) return;
-        var kind = frameKind(img, card);
-        img.setAttribute('data-kaitori-frame', kind);
-        var outer = null, el = img;
-        while (el && el !== card) {
-          var cs = getComputedStyle(el);
-          if ((parseFloat(cs.borderTopWidth) || 0) >= 3 && cs.borderTopStyle !== 'none') outer = el;
-          el = el.parentElement;
-        }
-        if (!outer) outer = img.parentElement;
-        el = img;
-        while (el && el !== outer) {
-          el.style.setProperty('border', '0', 'important');
-          el.style.setProperty('outline', '0', 'important');
-          el.style.setProperty('box-shadow', 'none', 'important');
-          el = el.parentElement;
-        }
-        if (outer) {
-          outer.style.setProperty('border', '5px solid #15803d', 'important');
-          outer.style.setProperty('border-image', 'none', 'important');
-          outer.style.setProperty('outline', '0', 'important');
-          outer.style.setProperty('box-shadow', 'none', 'important');
-          if (getComputedStyle(outer).position === 'static') outer.style.position = 'relative';
-          if (kind === 'x' || kind === 'cmp') {
-            var lab = document.createElement('span');
-            lab.textContent = kind === 'x' ? '偽' : '比較';
-            lab.style.cssText = 'position:absolute;top:4px;left:4px;z-index:5;background:#dc2626;color:#fff;font-size:12px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;pointer-events:none';
-            outer.appendChild(lab);
-          }
-        }
+      var outer = null, outerInfo = null;
+      chain.forEach(function (node) {
+        if (node === img) return;
+        var info = frameInfo(node);
+        if (info.striped || info.color) { outer = node; outerInfo = info; }
       });
+      if (!outer) return;
+      var label = '';
+      chain.forEach(function (node) {
+        var t = norm(node.textContent);
+        if (t && t.length < 120) label = t;
+      });
+      var name = [img.getAttribute('alt'), img.getAttribute('title'), img.getAttribute('data-name')].join(' ');
+      var kind = 'o';
+      if (outerInfo.striped || name.indexOf('本物偽物比較') >= 0 || label.indexOf('本物偽物比較') >= 0 || /^比較/.test(label)) kind = 'cmp';
+      else if (outerInfo.color === 'red' || name.indexOf('偽物') >= 0 || /[:：]偽物/.test(label)) kind = 'x';
+      // 内側の青枠など、外枠より内側の枠は全部消す
+      var node = img;
+      while (node && node !== outer) {
+        node.style.setProperty('border', '0', 'important');
+        node.style.setProperty('outline', '0', 'important');
+        node.style.setProperty('box-shadow', 'none', 'important');
+        node = node.parentElement;
+      }
+      outer.style.setProperty('border', '5px solid #15803d', 'important');
+      outer.style.setProperty('border-image', 'none', 'important');
+      outer.style.setProperty('background-image', 'none', 'important');
+      outer.style.setProperty('outline', '0', 'important');
+      outer.style.setProperty('box-shadow', 'none', 'important');
+      if (outerInfo.striped) outer.style.setProperty('padding', '0', 'important');
+      if (getComputedStyle(outer).position === 'static') outer.style.position = 'relative';
+      if ((kind === 'x' || kind === 'cmp') && !outer.querySelector(':scope > .kaitori-frame-label')) {
+        var lab = document.createElement('span');
+        lab.className = 'kaitori-frame-label';
+        lab.textContent = kind === 'x' ? '偽' : '比較';
+        lab.style.cssText = 'position:absolute;top:4px;left:4px;z-index:5;background:#dc2626;color:#fff;font-size:12px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;pointer-events:none';
+        outer.appendChild(lab);
+      }
     });
   }
 
@@ -939,21 +933,4 @@
   } else {
     start();
   }
-})();
-
-// 商品名の表示から省く言葉（追加分）。表示だけで、保存データは変えない
-(function () {
-  var WORDS = /[【\[（(《『≪]?\s*(?:(?:ほぼ|超|極)?未使用品|新同(?:様)?品?)\s*[】\]）)》』≫]?[！!]*/g;
-  function wrap() {
-    var base = window.cleanT;
-    if (typeof base !== 'function' || base.__noWords) return;
-    window.cleanT = function (x) {
-      var s = base(x);
-      return s.replace(WORDS, ' ').replace(/^[\s／\/・|｜、,]+/, '').replace(/\s+/g, ' ').trim() || s;
-    };
-    window.cleanT.__noWords = true;
-    try { if (window.lastA && typeof window.render === 'function') window.render(window.lastA); } catch (e) {}
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrap);
-  else wrap();
 })();
