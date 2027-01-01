@@ -826,6 +826,12 @@
       while (panel && panel.parentElement && panel.querySelectorAll('img').length < 2) panel = panel.parentElement;
       if (panel) panel.classList.add('kaitori-memo-panel');
     });
+    if (!document.getElementById('kaitori-frame-force-style')) {
+      var fst2 = document.createElement('style');
+      fst2.id = 'kaitori-frame-force-style';
+      fst2.textContent = 'img{border-color:#15803d!important;outline-color:#15803d!important}';
+      (document.head || document.documentElement).appendChild(fst2);
+    }
     if (!document.getElementById('kaitori-memo-panel-style')) {
       var mst = document.createElement('style');
       mst.id = 'kaitori-memo-panel-style';
