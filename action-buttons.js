@@ -872,6 +872,27 @@
         if (info.striped || info.color) { outer = node; outerInfo = info; }
       });
       if (!outer) {
+        // 参考写真（見出しに本物・偽物・比較）で枠が画像自体に入っている場合は、
+        // 画像の縁を切り取って青・赤枠を隠し、緑枠1本と表示を付ける
+        var cap = '';
+        chain.forEach(function (node) { var t = norm(node.textContent); if (t && t.length < 120) cap = t; });
+        var nm = [img.getAttribute('alt'), img.getAttribute('title'), img.getAttribute('data-name')].join(' ');
+        if (/本物|偽物|比較/.test(cap) || /本物|偽物|比較/.test(nm)) {
+          var kind2 = /本物偽物比較/.test(cap + nm) || /^比較/.test(cap) ? 'cmp' : (/[:：]偽物/.test(cap) || (/偽物/.test(nm) && !/本物(参考)?\d*$/.test(nm.replace(/\.(jpe?g|png)$/i, ''))) ? 'x' : 'o');
+          img.style.setProperty('clip-path', 'inset(2.5%)', 'important');
+          img.style.setProperty('border', '5px solid #15803d', 'important');
+          img.style.setProperty('outline', '0', 'important');
+          img.style.setProperty('box-shadow', 'none', 'important');
+          if ((kind2 === 'x' || kind2 === 'cmp') && img.parentElement && !img.parentElement.querySelector(':scope > .kaitori-frame-label')) {
+            if (document.defaultView.getComputedStyle(img.parentElement).position === 'static') img.parentElement.style.position = 'relative';
+            var lab2 = document.createElement('span');
+            lab2.className = 'kaitori-frame-label';
+            lab2.textContent = kind2 === 'x' ? '偽' : '比較';
+            lab2.style.cssText = 'position:absolute;top:4px;left:4px;z-index:5;background:#dc2626;color:#fff;font-size:12px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;pointer-events:none';
+            img.parentElement.appendChild(lab2);
+          }
+          return;
+        }
         // 拡大表示など、写真自体に赤・青枠が付いている場合も緑1本にする
         var ics = document.defaultView.getComputedStyle(img);
         var im = String(ics.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
