@@ -796,6 +796,10 @@
     var striped = /gradient/.test(bg) && /(220|239|185|153|255),\s*(38|68|28|27|0)/.test(bg);
     var m = String(cs.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
     var w = parseFloat(cs.borderTopWidth) || 0;
+    if ((!m || w < 1) && cs.outlineStyle && cs.outlineStyle !== 'none') {
+      var om = String(cs.outlineColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (om) { m = om; w = parseFloat(cs.outlineWidth) || 2; }
+    }
     if ((!m || w < 1) && cs.boxShadow && cs.boxShadow !== 'none') {
       var sm = String(cs.boxShadow).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
       if (sm) { m = sm; w = 2; }
@@ -809,9 +813,10 @@
     }
     return { striped: striped, color: color, width: w };
   }
-  function memoFramesIn(document) {
+  function memoFramesIn(root, document) {
+    document = document || root.ownerDocument || root;
     // 参考写真パネル（検索欄「例：リベット」）内の写真は、内側の枠をCSSでも消す
-    document.querySelectorAll('input').forEach(function (inp) {
+    root.querySelectorAll('input').forEach(function (inp) {
       if (String(inp.placeholder || '').indexOf('リベット') < 0) return;
       var panel = inp.parentElement;
       while (panel && panel.parentElement && panel.querySelectorAll('img').length < 2) panel = panel.parentElement;
@@ -823,7 +828,7 @@
       mst.textContent = '.kaitori-memo-panel img{border:0!important;outline:0!important;box-shadow:none!important}';
       (document.head || document.documentElement).appendChild(mst);
     }
-    document.querySelectorAll('div,span,a,figure').forEach(function (el) {
+    root.querySelectorAll('div,span,a,figure').forEach(function (el) {
       if (el.querySelector('img')) return;
       var cs = document.defaultView.getComputedStyle(el);
       if (!/url\(/.test(String(cs.backgroundImage || ''))) return;
@@ -843,10 +848,10 @@
         el.appendChild(lab);
       }
     });
-    document.querySelectorAll('img').forEach(function (img) {
+    root.querySelectorAll('img').forEach(function (img) {
       // 写真1枚だけを含む入れ物を上へたどる（隣の写真の見出しを拾わないため）
       var chain = [img], el = img.parentElement;
-      while (el && el !== document.body && chain.length < 7 && el.querySelectorAll('img').length === 1) {
+      while (el && el !== document.body && el !== root && chain.length < 7 && el.querySelectorAll('img').length === 1) {
         chain.push(el);
         el = el.parentElement;
       }
@@ -861,6 +866,10 @@
         var ics = document.defaultView.getComputedStyle(img);
         var im = String(ics.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
         var iw = parseFloat(ics.borderTopWidth) || 0;
+        if ((!im || iw < 1) && ics.outlineStyle && ics.outlineStyle !== 'none') {
+          im = String(ics.outlineColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+          iw = parseFloat(ics.outlineWidth) || 2;
+        }
         if (!im || iw < 1) return;
         var ir = +im[1], ig = +im[2], ib = +im[3];
         var isRed = ir > 150 && ig < 110 && ib < 110;
@@ -935,6 +944,11 @@
         outer.appendChild(lab);
       }
     });
+    try {
+      root.querySelectorAll('*').forEach(function (el) {
+        if (el.shadowRoot) memoFramesIn(el.shadowRoot, document);
+      });
+    } catch (e) {}
   }
 
   function memoFrames() {
