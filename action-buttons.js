@@ -940,3 +940,26 @@
     start();
   }
 })();
+
+// 商品名の表示から「値下げしました」「鑑定書付き」を省く（表示だけ。保存データは変えない）
+(function () {
+  function strip(s) {
+    return s
+      .replace(/[【\[（(《『≪]?\s*(?:値下げ(?:いたしました|しました)?|鑑定書(?:付き?|あり|有り?))\s*[】\]）)》』≫]?[！!]*/g, ' ')
+      .replace(/^[\s／\/・|｜、,]+/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function wrap() {
+    var base = window.cleanT;
+    if (typeof base !== 'function' || base.__noSales) return;
+    window.cleanT = function (x) {
+      var s = base(x);
+      return strip(s) || s;
+    };
+    window.cleanT.__noSales = true;
+    try { if (window.lastA && typeof window.render === 'function') window.render(window.lastA); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrap);
+  else wrap();
+})();
