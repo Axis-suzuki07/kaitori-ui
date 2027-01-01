@@ -97,8 +97,8 @@ $('kd').textContent=i.keys.deepseek?'（キー設定済み）':'（キー未設�
 $('brand').innerHTML='<option value="">ブランドを選んでください</option>'+i.files.map(f=>`<option value="${esc(f.id)}">${esc(f.name.replace(/\.md$/,''))}</option>`).join('');
 }).catch(e=>{$('out').innerHTML='<p class="err">起動に失敗：'+esc(e.message)+'</p>'});
 $('brand').onchange=async()=>{
-const id=$('brand').value; if(!id)return; $('rule').value='読み込み中…';
-try{$('rule').value=await srv('getRuleText',id)}catch(e){$('rule').value='';$('out').innerHTML='<p class="err">'+esc(e.message)+'</p>'}
+const id=$('brand').value; if(!id){$('rule').value='';return} $('rule').value='読み込み中…';
+try{const t=await srv('getRuleText',id);if($('brand').value===id)$('rule').value=t}catch(e){if($('brand').value===id){$('rule').value='';$('out').innerHTML='<p class="err">'+esc(e.message)+'</p>'}}
 };
 function addFiles(files){
 [...files].filter(f=>f.type.startsWith('image/')).forEach(f=>{
@@ -123,11 +123,12 @@ function tilesOf(m){return Promise.all([[0,0],[.45,0],[0,.45],[.45,.45]].map(p=>
 function parseJSON(t){t=t.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a)return JSON.parse(t.slice(a,b+1));throw e}}
 const cls=v=>/基準外/.test(v)?'ng':v==='基準内'?'ok':'un';
 function card(title,d,raw,sec){
-const items=d.items||[],ng=items.filter(i=>/基準外/.test(i.verdict)),ok=items.filter(i=>i.verdict==='基準内'),un=items.filter(i=>i.verdict==='不明'),na=items.filter(i=>i.verdict==='対象外'),truth=$('truth').value;
+const items=d.items||[],ng=items.filter(i=>/基準外/.test(i.verdict)),ok=items.filter(i=>i.verdict==='基準内'),un=items.filter(i=>i.verdict==='不明'),na=items.filter(i=>i.verdict==='対象外'),truth=$('truth').value,none=!ng.length&&!ok.length;
 let cmp='';
-if(truth==='fake')cmp=ng.length?'<span class="v ok">✔ 偽物を「基準外」と見分けた</span>':'<span class="v ng">✖ 偽物なのに基準外が出ていない（見逃し）</span>';
+if(none&&truth)cmp='<span class="v un">判定できた項目がないため、照合できません</span>';
+else if(truth==='fake')cmp=ng.length?'<span class="v ok">✔ 偽物を「基準外」と見分けた</span>':'<span class="v ng">✖ 偽物なのに基準外が出ていない（見逃し）</span>';
 if(truth==='real')cmp=ng.length?'<span class="v ng">✖ 本物なのに基準外が出た（誤判定）</span>':'<span class="v ok">✔ 本物に基準外は出ていない</span>';
-let h=`<div class="card"><h2>${esc(title)}</h2><p><span class="badge v ${ng.length?'ng':'ok'}">${ng.length?'基準外あり（'+ng.length+'）':'基準外なし'}</span> 基準内 ${ok.length}／不明 ${un.length}／対象外 ${na.length} <span class="small">（${sec}秒）</span></p>${cmp?'<p>'+cmp+'</p>':''}<table><tr><th>項目</th><th>判定</th><th>画像で見えたもの</th><th>理由</th></tr>`;
+let h=`<div class="card"><h2>${esc(title)}</h2><p><span class="badge v ${ng.length?'ng':none?'un':'ok'}">${ng.length?'基準外あり（'+ng.length+'）':none?'判定できず':'基準外なし'}</span> 基準内 ${ok.length}／不明 ${un.length}／対象外 ${na.length} <span class="small">（${sec}秒）</span></p>${cmp?'<p>'+cmp+'</p>':''}<table><tr><th>項目</th><th>判定</th><th>画像で見えたもの</th><th>理由</th></tr>`;
 items.forEach(i=>{h+=`<tr><td>${esc(i.no)}<br><span class="small">${esc(i.name)}</span></td><td class="v ${cls(i.verdict)}">${esc(i.verdict)}</td><td>${esc(i.seen)}</td><td>${esc(i.reason)}</td></tr>`});
 h+='</table>';if(d.note)h+=`<p class="small">補足：${esc(d.note)}</p>`;
 if((d.rule_readback||[]).length)h+=`<details><summary class="small">AIが読み取ったルール</summary><table>${d.rule_readback.map(r=>`<tr><td>${esc(r.no)}</td><td>${esc(r.reads)}</td></tr>`).join('')}</table></details>`;
@@ -164,7 +165,7 @@ log.push('【傷】'+names[x.p]+'：'+(found?'傷みあり（'+found+'）':faile
 return `<div class="card"><h2>傷の確認：${names[x.p]}</h2><p><span class="badge v ${found||failed?'ng':'ok'}">${found?'傷みあり（'+found+'）':failed?'確認できず':'傷みなし'}</span></p><table>${rows.map(r=>`<tr><td>${r.n}枚目</td><td class="v ng">${esc(r.kind)}</td><td>${esc(r.place)}：${esc(r.seen)}</td></tr>`).join('')}</table></div>`;
 }).join('');
 res.forEach(x=>{
-try{if(x.e)throw x.e;const it=parseJSON(x.r.raw).items||[];const ng=it.filter(i=>/基準外/.test(i.verdict)),un=it.filter(i=>i.verdict==='不明');log.push('【真贋】'+names[x.p]+'：'+(ng.length?'基準外あり（'+ng.length+'）':'基準外なし')+'／全'+it.length+'項目・不明'+un.length+ng.map(i=>'\n・'+i.no+' '+i.name+'：'+i.seen).join(''))}
+try{if(x.e)throw x.e;const it=parseJSON(x.r.raw).items||[];const ng=it.filter(i=>/基準外/.test(i.verdict)),un=it.filter(i=>i.verdict==='不明');log.push('【真贋】'+names[x.p]+'：'+(ng.length?'基準外あり（'+ng.length+'）':it.some(i=>i.verdict==='基準内')?'基準外なし':'判定できず')+'／全'+it.length+'項目・不明'+un.length+ng.map(i=>'\n・'+i.no+' '+i.name+'：'+i.seen).join(''))}
 catch(e){log.push('【真贋】'+names[x.p]+'：確認できず '+String(e.message||e).slice(0,200)+(x.r?'\n'+x.r.raw.slice(0,1500):''))}
 });
 const sel2=$('brand');
