@@ -797,10 +797,11 @@
     var m = String(cs.borderTopColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
     var w = parseFloat(cs.borderTopWidth) || 0;
     var color = '';
-    if (m && w >= 3 && cs.borderTopStyle !== 'none') {
+    if (m && w >= 2 && cs.borderTopStyle !== 'none') {
       var r = +m[1], g = +m[2], b = +m[3];
       if (r > 150 && g < 110 && b < 110) color = 'red';
       else if (g > 90 && r < 130 && b < 160) color = 'green';
+      else if (b > 150 && r < 110) color = 'blue';
     }
     return { striped: striped, color: color, width: w };
   }
