@@ -17,11 +17,12 @@ function home(){var q=$('q').value.trim().toUpperCase();$('m').textContent='';$(
 function photo(box,label,name){var f=el('figure',null,box),c=el('figcaption',label+'（読み込み中…）',f);
  google.script.run.withSuccessHandler(function(u){if(!u){c.textContent=label+'（写真を読めません）';return}var i=document.createElement('img');i.src=u;i.alt=label;f.insertBefore(i,c);c.textContent=label}).withFailureHandler(function(){c.textContent=label+'（写真を読めません）'}).rolexPhoto(name)}
 function detail(head,row,parts,open,title){var d=el('details',null,$('m'));d.className='card';var s=el('summary',title||row[parts?0:1]||row[0],d);var nick=row[head.indexOf('通称・別名')];if(nick&&head.indexOf('通称・別名')>=0)el('span','通称：'+nick,s).style.cssText='color:#9a5b12;font-weight:700';if(!parts)el('span',row[2]||'',s);
- var made=false,build=function(){if(made||!d.open)return;made=true;var dl=el('dl',null,d),pics=[];
+ var made=false,build=function(){if(made||!d.open)return;made=true;var dl=el('dl',null,d),pics=[],web=[];
   var box=el('div',null,d);box.className='pics';d.insertBefore(box,dl);
-  head.forEach(function(h,i){var v=row[i]||'';if(h==='画像ファイル名'||h==='写真ファイル名'){v.split('\n').forEach(function(line){var x=line.match(/^(?:(.*?)[:：]\s*)?(.+\.(?:jpe?g|png|webp))\s*$/i);if(x)pics.push([x[1]||'写真',x[2].trim()])});return}
+  head.forEach(function(h,i){var v=row[i]||'';if(h==='全体写真'){v.split('\n').forEach(function(line){var a=line.split('|');if(a[1]&&a[1].indexOf('https://')===0)web.push(a)});return}if(h==='画像ファイル名'||h==='写真ファイル名'){v.split('\n').forEach(function(line){var x=line.match(/^(?:(.*?)[:：]\s*)?(.+\.(?:jpe?g|png|webp))\s*$/i);if(x)pics.push([x[1]||'写真',x[2].trim()])});return}
    if(h==='通称・別名'&&!v)return;if(h==='画像出典URL'||(parts&&i===0))return;el('dt',h,dl);var dd=el('dd',null,dl);v.split(/(https?:\/\/[^\s、，,<>（）「」]+)/).forEach(function(t,k){if(k%2){var a=el('a',t,dd);a.href=t;a.target='_blank';a.rel='noopener noreferrer'}else if(t)dd.appendChild(document.createTextNode(t))})});
-  pics.forEach(function(p){photo(box,p[0],p[1])});if(!pics.length){box.remove();el('p','写真なし',d).className='note'}};
+  web.forEach(function(a){var f=el('figure',null,box),i=el('img',null,f),c=el('figcaption',a[0],f);i.src=a[1];i.alt=a[0];i.onerror=function(){i.remove();c.textContent=a[0]+'（写真を読めません）'};if(a[2]){var l=el('a',' 出典',c);l.href=a[2];l.target='_blank';l.rel='noopener noreferrer'}});
+  pics.forEach(function(p){photo(box,p[0],p[1])});if(!pics.length&&!web.length){box.remove();el('p','写真なし',d).className='note'}};
  d.addEventListener('toggle',build);if(open){d.open=true;build();setTimeout(function(){d.scrollIntoView()},50)}}
 function show(){seq++;var h=location.hash.slice(1).split('/').map(decodeURIComponent),name=OTHER.indexOf(B)>=0?B:h[0];
  $('q').style.display=name?'none':'';var P='部位の名前',sub=(name===T||name===P)&&h[1];$('back').textContent=sub?(name===P?'‹ 部位':'‹ 種類'):name&&name!==B?'‹ 一覧':B==='エルメス'?'‹ バッグ':'‹ 時計';$('back').href=sub?'#'+encodeURIComponent(name):name&&name!==B?'#':B==='エルメス'?'bag.html':'watch.html';$('ttl').textContent=sub||(name===T?'種類で学ぶ':name)||'ロレックス';window.scrollTo(0,0);
