@@ -940,3 +940,20 @@
     start();
   }
 })();
+
+// 商品名の表示から省く言葉（追加分）。表示だけで、保存データは変えない
+(function () {
+  var WORDS = /[【\[（(《『≪]?\s*(?:ほぼ|超|極)?未使用品\s*[】\]）)》』≫]?[！!]*/g;
+  function wrap() {
+    var base = window.cleanT;
+    if (typeof base !== 'function' || base.__noWords) return;
+    window.cleanT = function (x) {
+      var s = base(x);
+      return s.replace(WORDS, ' ').replace(/^[\s／\/・|｜、,]+/, '').replace(/\s+/g, ' ').trim() || s;
+    };
+    window.cleanT.__noWords = true;
+    try { if (window.lastA && typeof window.render === 'function') window.render(window.lastA); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrap);
+  else wrap();
+})();
