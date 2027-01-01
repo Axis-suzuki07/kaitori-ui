@@ -874,7 +874,7 @@
       var name = [img.getAttribute('alt'), img.getAttribute('title'), img.getAttribute('data-name')].join(' ');
       var kind = 'o';
       if (outerInfo.striped || name.indexOf('本物偽物比較') >= 0 || label.indexOf('本物偽物比較') >= 0 || /^比較/.test(label)) kind = 'cmp';
-      else if (innerRed || outerInfo.color === 'red' || name.indexOf('偽物') >= 0 || /[:：]偽物/.test(label)) kind = 'x';
+      else if (innerRed || outerInfo.color === 'red' || (/偽物/.test(name) && !/本物(参考)?\d*$/.test(name.replace(/\.(jpe?g|png)$/i, ''))) || (/[:：]偽物/.test(label) && !/本物(参考)?\d*$/.test(label))) kind = 'x';
       // 内側の青枠など、外枠より内側の枠は全部消す
       var node = img;
       while (node && node !== outer) {
