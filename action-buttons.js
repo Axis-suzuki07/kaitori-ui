@@ -876,11 +876,24 @@
         // 画像の縁を切り取って青・赤枠を隠し、緑枠1本と表示を付ける
         var cap = '';
         chain.forEach(function (node) { var t = norm(node.textContent); if (t && t.length < 120) cap = t; });
+        var prev = img.previousElementSibling;
+        if (prev) { var pt = norm(prev.textContent); if (pt && pt.length < 120) cap = pt; }
+        if (img.parentElement && img.parentElement.previousElementSibling) { var pt2 = norm(img.parentElement.previousElementSibling.textContent); if (pt2 && pt2.length < 120) cap = pt2; }
         var anc = img.parentElement, hops = 0;
-        while (anc && hops < 4) { var at = norm(anc.textContent); if (at && at.length < 200 && /本物|偽物|比較|Real|Fake/.test(at)) cap = at; anc = anc.parentElement; hops++; }
+        while (anc && hops < 4) { var at = norm(anc.textContent); if (!/本物|偽物|比較|Real|Fake/.test(cap) && at && at.length < 200 && /本物|偽物|比較|Real|Fake/.test(at)) cap = at; anc = anc.parentElement; hops++; }
         var nm = [img.getAttribute('alt'), img.getAttribute('title'), img.getAttribute('data-name')].join(' ');
-        if (/本物|偽物|比較|Real|Fake/.test(cap) || /本物|偽物|比較/.test(nm)) {
+        if (/本物|偽物|比較|Real|Fake/.test(cap) || /本物|偽物|比較/.test(nm) || (cap && /参考写真|本物/.test(norm(document.body ? document.body.textContent : '').slice(0, 4000)))) {
           var kind2 = /本物偽物比較|Real|Fake/.test(cap + nm) || /^比較/.test(cap) ? 'cmp' : (/[:：]偽物/.test(cap) || (/偽物/.test(nm) && !/本物(参考)?\d*$/.test(nm.replace(/\.(jpe?g|png)$/i, ''))) ? 'x' : 'o');
+          if (kind2 === 'o') {
+            // 比較画像は見出しに印がないことがあるため、画像内のオレンジ枠で見分ける
+            try {
+              var cv = document.createElement('canvas'); cv.width = 60; cv.height = 60;
+              var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, 60, 60);
+              var px = cx.getImageData(0, 0, 60, 60).data, orange = 0;
+              for (var pi = 0; pi < px.length; pi += 4) { if (px[pi] > 200 && px[pi+1] > 80 && px[pi+1] < 180 && px[pi+2] < 80) orange++; }
+              if (orange > 40) kind2 = 'cmp';
+            } catch (e) {}
+          }
           if (kind2 === 'o') { img.style.removeProperty('clip-path'); return; }
           img.style.setProperty('clip-path', 'inset(7%)', 'important');
           img.style.setProperty('border', '0', 'important');
