@@ -893,7 +893,7 @@
               var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, 60, 60);
               var px = cx.getImageData(0, 0, 60, 60).data, orange = 0;
               for (var pi = 0; pi < px.length; pi += 4) { if (px[pi] > 200 && px[pi+1] > 80 && px[pi+1] < 180 && px[pi+2] < 80) orange++; }
-              if (orange > 10) kind2 = 'cmp';
+              if (orange > 10 || !/本物|偽物/.test(cap)) kind2 = 'cmp';
             } catch (e) {}
           }
           if (kind2 === 'o') { img.style.removeProperty('clip-path'); return; }
