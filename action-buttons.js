@@ -860,6 +860,25 @@
         el.appendChild(lab);
       }
     });
+    root.querySelectorAll('canvas').forEach(function (cv) {
+      var r = cv.getBoundingClientRect();
+      if (r.width < 80 || r.height < 60) return;
+      if (!/参考写真/.test(norm(document.body ? document.body.textContent : '').slice(0, 8000))) return;
+      var t = norm(cv.parentElement ? cv.parentElement.textContent : '');
+      var prev = cv.previousElementSibling ? norm(cv.previousElementSibling.textContent) : '';
+      if (prev && prev.length < 120) t = prev;
+      var kind = /[:：]偽物/.test(t) ? 'x' : (/本物/.test(t) && !/本物偽物比較/.test(t) ? 'o' : 'cmp');
+      var host = cv.parentElement || cv;
+      host.style.setProperty('border', '5px solid #2563eb', 'important');
+      if (kind !== 'o' && !host.querySelector(':scope > .kaitori-frame-label')) {
+        if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+        var lab = document.createElement('span');
+        lab.className = 'kaitori-frame-label';
+        lab.textContent = kind === 'x' ? '偽' : '比較';
+        lab.style.cssText = 'position:absolute;top:4px;left:4px;z-index:5;background:#dc2626;color:#fff;font-size:12px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;pointer-events:none';
+        host.appendChild(lab);
+      }
+    });
     root.querySelectorAll('img').forEach(function (img) {
       // 写真1枚だけを含む入れ物を上へたどる（隣の写真の見出しを拾わないため）
       var chain = [img], el = img.parentElement;
