@@ -843,9 +843,11 @@
       var cs = document.defaultView.getComputedStyle(el);
       if (!/url\(/.test(String(cs.backgroundImage || ''))) return;
       var info = frameInfo(el);
-      if (!info.color && !info.striped) return;
       var t = norm(el.parentElement ? el.parentElement.textContent : '');
-      var kind = info.striped || /本物偽物比較/.test(t) ? 'cmp' : (info.color === 'red' || /[:：]偽物/.test(t) ? 'x' : 'o');
+      var prevT = el.previousElementSibling ? norm(el.previousElementSibling.textContent) : '';
+      if (prevT && prevT.length < 120) t = prevT;
+      if (!info.color && !info.striped && !/参考写真/.test(norm(document.body ? document.body.textContent : '').slice(0, 8000))) return;
+      var kind = info.striped || /本物偽物比較|Real|Fake/.test(t) ? 'cmp' : (info.color === 'red' || /[:：]偽物/.test(t) ? 'x' : (/本物/.test(t) ? 'o' : 'cmp'));
       el.style.setProperty('border', '5px solid #2563eb', 'important');
       el.style.setProperty('outline', '0', 'important');
       el.style.setProperty('box-shadow', 'none', 'important');
